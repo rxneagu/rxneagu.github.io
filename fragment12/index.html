@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fragment 12 reader's map</title>
+<meta name="claude:search" content="An interactive reader's map of a novel, The Song of Stork and Dromedary: each chapter and fragment is a row on a timeline, with lines joining the scenes that echo each other. A short walkthrough teaches how to read it, then a guided reading follows ten threads with short quotations. Deep blackberry header with a stork drawn in footprints; a literary data visualisation, like a metro map of a book.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #ffffff; --ink: #1c1620; --ink2: #6b6470; --grid: #ece8ec; --rule: #cfc8d0;
+    --name: #257de0; --signs: #f47230; --names-link: #c2407a; --par: #3a3340; --oct: #f2a600;
+    --band: #2a1a2c; --band-ink: #f4eef2; --band-ink2: #c9b9c7; --hi: #2a1a2c; --print: #e9dde6;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  /* one look in every theme: white page, dark purple banner only (user's choice, D45) */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--ink); overflow-x: clip;
+         font: 14px/1.5 var(--sans); }
+  main { max-width: 1600px; margin: 0 auto; padding: 28px max(24px, 3vw) 8px; }
+  .after { max-width: 1600px; margin: 0 auto; padding: 0 max(24px, 3vw) 56px; }
+  /* the opening band: title, the stork in footprints */
+  .hero { background: var(--band); color: var(--band-ink); }
+  .hero > div { max-width: 1600px; margin: 0 auto; padding: clamp(24px, 4vw, 56px) max(24px, 3vw) clamp(20px, 3vw, 40px);
+                display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(16px, 4vw, 56px); align-items: center; }
+  .flag { display: inline-block; font-size: 13px; color: var(--band-ink2); border: 1px solid #5b4660; border-radius: 999px;
+          padding: 3px 12px; margin: 0 0 18px; }
+  h1 { font: 600 clamp(36px, 5vw, 56px)/1.04 var(--serif); margin: 0 0 10px; letter-spacing: -.01em; }
+  .deck { font: italic 400 clamp(19px, 2vw, 23px)/1.3 var(--serif); color: var(--band-ink2); margin: 0 0 18px; }
+  .sign { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 18px; margin: 0; max-width: 640px; }
+  .sign dt { font: 600 11.5px/1.9 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--band-ink2); }
+  .sign dd { font: 17px/1.5 var(--serif); color: var(--band-ink); margin: 0; }
+  .start { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .start li { counter-increment: s; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .start li::before { content: counter(s); font: 600 13px/1 var(--sans); color: var(--band-ink2); width: 12px; }
+  .start button { font: 600 14px/1 var(--sans); color: var(--band); background: var(--band-ink); border: 0; border-radius: 999px;
+    padding: 9px 14px; cursor: pointer; min-height: 36px; }
+  .start button:hover, .start button:focus-visible { background: #fff; outline: 2px solid var(--band-ink2); outline-offset: 2px; }
+  .start span { font: italic 15px/1.3 var(--serif); color: var(--band-ink2); }
+  .sub { font: 17px/1.55 var(--serif); color: var(--band-ink); max-width: 600px; margin: 0; opacity: .92; }
+  .stork { width: 100%; height: auto; max-height: 340px; }
+  .stork + p { font: italic 14px/1.4 var(--serif); color: var(--band-ink2); margin: 6px 0 0; text-align: right; }
+  .controls { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 10px; color: var(--ink2); font-size: 13px; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .lbl { font-size: 12px; fill: var(--ink); }
+  .lbl.frag { fill: var(--ink2); font-style: italic; }
+  .axis text { font-size: 11px; fill: var(--ink2); }
+  .tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink);
+         border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; font-size: 12.5px;
+         max-width: 340px; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: none; z-index: 5; }
+  .tip b { font-weight: 600; }
+  .tip .m { color: var(--ink2); }
+  .legend { display: flex; gap: 22px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin: 8px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .legend svg { width: auto; display: inline-block; flex: none; }
+  .dim { opacity: .18; transition: opacity .15s; }
+  details { margin-top: 26px; color: var(--ink); }
+  table { border-collapse: collapse; font-size: 12.5px; margin: 8px 0 18px; }
+  th, td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 500; }
+  .note { color: var(--ink2); font-size: 12.5px; max-width: 820px; }
+  .story { border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 14px; max-width: 900px; }
+  .story h2 { font: 600 21px/1.2 var(--serif); margin: 0 0 4px; }
+  .story .m { color: var(--ink2); margin: 0 0 12px; }
+  .where-q { display: block; font: 600 22px/1.2 var(--serif); margin: 2px 0 10px; }
+  .where-box { background: var(--print); color: var(--ink); border: 1px solid #d9c7d4; border-radius: 10px; padding: 14px 18px 10px; margin: 0 0 12px; max-width: 720px; }
+  .where-box .where-a .m { color: var(--ink2); }
+  .where-m { font: 14px/1.4 var(--sans); color: var(--ink2); margin: 0; }
+  .credits .gate { display: none; font: 16px/1.5 var(--serif); }
+  body.partial:not(.credits-open) .credits > :not(h2):not(.gate) { display: none; }
+  body.partial:not(.credits-open) .credits .gate { display: block; }
+  .where-ends { display: flex; justify-content: space-between; font: 12px/1 var(--sans); color: var(--ink2); margin-top: 2px; }
+  #upto { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; cursor: pointer; margin: 0; }
+  #upto::-webkit-slider-runnable-track { height: 10px; border-radius: 999px;
+    background: linear-gradient(to right, var(--band) var(--pct, 0%), #fff var(--pct, 0%)); box-shadow: inset 0 0 0 1px #cbb6c6; }
+  #upto::-moz-range-track { height: 10px; border-radius: 999px; background: #fff; border: 1px solid #cbb6c6; }
+  #upto::-moz-range-progress { height: 10px; border-radius: 999px; background: var(--band); }
+  #upto::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%;
+    background: #fff; border: 4px solid var(--band); box-shadow: 0 1px 4px rgba(42,26,44,.35); }
+  #upto::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--band); }
+  #upto:focus-visible { outline: 2px solid var(--band); outline-offset: 4px; border-radius: 6px; }
+  .where-a { font: 17px/1.4 var(--serif); margin: 8px 0 4px; min-height: 1.4em; }
+  /* Credits to other readers (D48) */
+  .credits { border-top: 1px solid var(--rule); margin: 28px 0 18px; padding-top: 22px; max-width: 1100px; }
+  .credits h2 { font: 600 28px/1.15 var(--serif); margin: 0 0 6px; }
+  .credits h3 { font: 600 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin: 22px 0 10px; }
+  .credits .lede { font: 18px/1.5 var(--serif); max-width: 760px; margin: 0; }
+  .credits .m { color: var(--ink2); font-size: 14px; margin: 16px 0 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--grid); border-top: 3px solid var(--band); border-radius: 4px; padding: 14px 16px 12px; background: var(--surface); }
+  .card p { font: 16px/1.5 var(--serif); margin: 0 0 10px; }
+  .card .who { font: 600 15px/1.3 var(--sans); margin-bottom: 8px; }
+  .card .who span { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink2); margin-top: 2px; }
+  .card .we { background: var(--print); border-radius: 3px; padding: 9px 11px; font-size: 15px; margin-bottom: 2px; }
+  .credits a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+  .credits a:hover { text-decoration-color: var(--ink); }
+  .also { font: 16px/1.5 var(--serif); padding-left: 18px; margin: 0; max-width: 860px; }
+  .also li { margin-bottom: 6px; }
+  .stop { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .stop .where { color: var(--ink2); font-size: 12.5px; }
+  .stop .where b { color: var(--ink); font-size: 13.5px; }
+  .stop blockquote { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--names-link); font: italic 16px/1.4 var(--serif); }
+  .stop cite { display: block; font-style: normal; color: var(--ink2); font-size: 11.5px; margin-top: 2px; }
+  /* guide: the walkthrough and the reading */
+  .guide { border: 1px solid var(--rule); border-radius: 12px; padding: 16px 22px 14px; margin: 0 0 18px; max-width: 1100px;
+           background: var(--surface); }
+  .tabs { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
+  .tabs button, .nav button, .linkbtn { font: 500 13.5px/1 var(--sans); color: var(--ink); background: var(--surface);
+    border: 1px solid var(--rule); border-radius: 999px; padding: 9px 15px; cursor: pointer; min-height: 36px; }
+  .tabs button:hover, .nav button:not(:disabled):hover, .linkbtn:hover { border-color: var(--ink); }
+  button:focus-visible { outline: 2px solid var(--names-link); outline-offset: 2px; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .linkbtn { padding: 7px 13px; font-size: 13px; min-height: 32px; }
+  .step h2 { font: 600 26px/1.15 var(--serif); margin: 2px 0 8px; }
+  .step .count { color: var(--ink2); font-size: 13px; margin: 0; }
+  .step .body { max-width: 760px; min-height: 64px; font: 17px/1.55 var(--serif); }
+  .step .body button, .step .body table { font-family: var(--sans); }
+  .step .body p { margin: 0 0 8px; }
+  .step .try { color: var(--ink2); }
+  .step .try b { color: var(--ink); }
+  .step blockquote { margin: 12px 0 14px; padding: 0; border: 0; font: italic 400 clamp(21px, 2.2vw, 25px)/1.3 var(--serif); color: var(--ink); }
+  .step cite { display: block; font: 13px/1.4 var(--sans); font-style: normal; color: var(--ink2); margin-top: 6px; }
+  .step .m, .step .try { font-size: 15px; }
+  .nav { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .dots { display: flex; gap: 5px; margin-left: 8px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); cursor: pointer; }
+  .dots i.on { background: var(--ink); }
+  .fam { font-size: 12.5px; margin: 4px 0 2px; }
+  .fam td { padding-right: 18px; }
+  .fam .m { color: var(--ink2); font-size: 13px; }
+  .keys { color: var(--ink2); font-size: 12px; margin-left: auto; }
+  .pin { display: none; position: sticky; left: 0; width: 0; height: 0; z-index: 3; }
+  .pin span { position: absolute; left: 0; width: 58px; padding: 0 4px; font-size: 11px; line-height: 20px;
+              background: var(--surface); border-right: 1px solid var(--rule); color: var(--ink); white-space: nowrap; transition: opacity .15s; }
+  .pin span.f { color: var(--ink2); font-style: italic; }
+  .swipe { display: none; color: var(--ink2); font-size: 12px; margin: 4px 0; }
+  @media (max-width: 900px) {
+    .sign { grid-template-columns: minmax(0, 1fr); gap: 2px; } .sign dd { margin-bottom: 10px; } .start button { min-height: 44px; }
+    main { padding: 14px 12px 8px; } .after { padding: 0 12px 40px; }
+    .hero > div { grid-template-columns: minmax(0, 1fr); }
+    .stork { max-height: 210px; }
+    .tabs button, .nav button { min-height: 44px; }
+    .step h2 { font-size: 21px; } .step blockquote { font-size: 19px; }
+    .guide { position: sticky; top: 0; z-index: 4; background: var(--surface); max-height: 46vh; overflow-y: auto;
+             padding: 10px 12px; margin: 0 -2px 10px; box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+    .step .body { font-size: 16px; }
+    .keys { display: none; }
+    .swipe { display: block; }
+    #chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    #chart svg { width: 1560px; max-width: none; }
+    .pin { display: block; }
+    .legend { gap: 10px 16px; }
+    .fam { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="hero"><div>
+  <div>
+    <span class="flag">Revised draft for review · full of spoilers</span>
+    <h1>Fragment 12</h1>
+    <p class="deck">A reader's map of Anjet Daanje's <i>The Song of Stork and Dromedary</i></p>
+    <dl class="sign">
+      <dt>What</dt><dd>A map of Anjet Daanje's novel. Finished it? Everything is here. Still reading? Tell it where you are, and it hides the rest.</dd>
+      <dt>Why</dt><dd>Eliza May Drayden, the writer at its centre, never gets a chapter of her own: she lives only in the
+        traces other people leave. The book has eleven chapters and ten fragments; this page is a twelfth.</dd>
+      <dt>How to start</dt><dd><ol class="start">
+        <li><button data-go="where">Set where you are</button> <span>Chapter 1 … the whole book</span></li>
+        <li><button data-go="learn">Learn the map</button> <span>eight short steps</span></li>
+        <li><button data-go="read">Follow the reading</button> <span>once you have finished</span></li>
+        <li><button data-go="free">Explore freely</button></li>
+      </ol></dd>
+    </dl>
+  </div>
+  <figure style="margin:0">
+    <svg class="stork" id="stork" viewBox="0 0 420 300" role="img" aria-label="Footprints scattered across the ground that, seen from above, draw a stork"></svg>
+    <p>All night a man stumbles about his pond; by morning his footprints have drawn a stork. After Karen Blixen, <i>Out of Africa</i>.</p>
+  </figure>
+</div></header>
+<main>
+  <div class="where-box" id="where">
+    <label class="where-q" for="upto">Where are you in the book?</label>
+    <input type="range" id="upto" min="0" max="20" step="1" value="0" aria-describedby="upto-out">
+    <div class="where-ends"><span>Chapter 1</span><span>the whole book</span></div>
+    <p class="where-a" id="upto-out" aria-live="polite"></p>
+    <p class="where-m">Set it to the last part you have finished: the whole page, tours included, hides everything after it.</p>
+  </div>
+  <section class="guide" id="guide" aria-live="polite">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-mode="learn">1 · How to read the map</button>
+      <button role="tab" data-mode="read">2 · The reading</button>
+      <button role="tab" data-mode="free">3 · Explore freely</button>
+    </div>
+    <div class="step" id="step"></div>
+  </section>
+  <div class="controls" id="controls"></div>
+  <p class="swipe">Swipe the map sideways to see all of it →</p>
+  <div id="chart"></div>
+  <section class="story" id="story"><p class="m">Click a parallel's line on the right to read what happens at each stop.
+   </p></section>
+  <div class="legend" id="legend"></div>
+  <details>
+    <summary>Table view</summary>
+    <div id="tables"></div>
+  </details>
+  <p class="note">Built from counts, dates, sentence IDs and our own descriptions. The few quotations are short
+    (25 words at most), picked by hand, and credited to Anjet Daanje, <i>The Song of Stork and Dromedary</i>, translated by David McKay.
+    The grid counts words, not meanings: every fly, watch or notebook counts, including echoes such as Heleen's watch and Ties's notebook. Small numbers, so a single scene can change a cell.</p>
+</main>
+<div class="after">
+  <section class="credits" id="credits" aria-labelledby="credits-h">
+    <h2 id="credits-h">Other readers got here first</h2>
+    <p class="gate">These reviews discuss the whole book, so they are hidden until the slider is at the end.
+      <button class="linkbtn" onclick="document.body.classList.add('credits-open')">Show them anyway</button></p>
+    <p class="lede">This map stands on other people's reading. Below: what reviewers in Dutch and English noticed,
+      in our own summary, with links to their full pieces. Where a claim could be tested, we tested it against the
+      text and say what we found.</p>
+    <h3>Tested against the data</h3>
+    <div class="cards">
+      <article class="card">
+        <p class="who"><a href="https://www.hebban.nl/recensie/edwincg-over-het-lied-van-ooievaar-en-dromedaris">EdwinCG</a>
+          <span>Hebban reader review · 2023 · NL</span></p>
+        <p>Noticed that questions in the book end in a full stop; that scenes come back in nearly the same words;
+          and gave Ties's formula as (K − Y)/K = H. Also: a kitchen sorted by colour, whose order you only see from a distance.</p>
+        <p class="we"><b>What we found.</b> In the English translation the eleven chapters hold exactly one question mark,
+          in Clyde's chapter, as he doubts he ever knew Gaby. The fragments hold 54. The formula is ours too:
+          McKay turned K (<i>klok</i>) into C (clock) and <i>Tyd</i> into <i>Tyme</i>. The repeats are the parallels layer above.</p>
+      </article>
+      <article class="card">
+        <p class="who"><a href="https://dwb.be/_downloads/19d1f1b6efb1e4bab1bc8b1162163ffc">Femke Brockhus</a>
+          <span><i>DWB</i> · NL</span></p>
+        <p>Reads the novel as a "literary treadmill", after the seventh Emery and the family's curse of seven;
+          describes the reader leafing back, unsure how much of the family tree to hold on to.</p>
+        <p class="we"><b>What we found.</b> We tested seven "seven" rules on the title characters' deaths.
+          7 of 10 dates pass one, about what random dates give (7.8). The curse is a hunt that always finds something,
+          as ch04 itself shows. What is real: both Emerys die in July, and Ties dies on 12 December, Eliza's day.</p>
+      </article>
+      <article class="card">
+        <p class="who"><a href="https://www.nederlandseboekengids.com/20250309-sander-bais/">Sander Bais</a>
+          <span><i>de Nederlandse Boekengids</i> · 2025 · NL</span></p>
+        <p>A natural scientist's reading: the chapters turn into one another like frames of reference,
+          the book is full of pairs who merge, and the notebook's tables look like an attempt at a theory of decay.</p>
+        <p class="we"><b>What we found.</b> The parallels layer draws those turnings, stop by stop.
+          The notebook's columns match the conditions of Ties's experiment, 160 years later.</p>
+      </article>
+      <article class="card">
+        <p class="who"><a href="https://chireviewofbooks.com/2026/08/19/a-gothic-puzzle-across-time-in-anjet-daanjes-the-song-of-the-stork-and-dromedary/">Brock Covington</a>
+          <span><i>Chicago Review of Books</i> · 2026 · EN</span></p>
+        <p>Calls the book a puzzle across time, and argues the stork is the more essential of the two title animals.</p>
+        <p class="we"><b>What we found.</b> The stork drawn by footprints comes from Karen Blixen's <i>Out of Africa</i> (1937),
+          the drawing at the top of this page.</p>
+      </article>
+    </div>
+    <h3>Also read</h3>
+    <ul class="also">
+      <li><a href="https://www.dereactor.org/teksten/het-lied-van-ooievaar-en-dromedaris-anjet-daanje">Michiel Cox</a>, <i>De Reactor</i>, 2022 (NL): the real subject is the myth growing around Eliza; stories nest inside stories, like a Droste tin.</li>
+      <li><a href="https://www.de-lage-landen.com/article/anjet-daanje-zegt-ja-op-alles-in-de-gulhartige-roman-het-lied-van-ooievaar-en-dromedaris">Barber van de Pol</a>, <i>de lage landen</i>, 2022 (NL): time is the centre; the invented documents make the reader work.</li>
+      <li><a href="https://www.tzum.info/2022/06/recensie-anjet-daanje-het-lied-van-ooievaar-en-dromedaris/">Coen Peppelenbos</a>, <i>Tzum</i>, 2022 (NL): Eliza's notebook is the thread through every story.</li>
+      <li><a href="https://boekenkrant.com/recensie/het-lied-van-ooievaar-en-dromedaris-4/">Lalagè</a>, <i>Boekenkrant</i>, 2023 (NL): the parallels only show in hindsight.</li>
+      <li><a href="https://www.rug.nl/society-business/knowledge-and-learning/spraakmakende-boeken/programma20232024/het-lied-van-ooievaar-en-dromedaris-prof-dr-erica-van-boven">Erica van Boven</a>, lecture, University of Groningen, 2023 (NL): a biographical, Gothic and philosophical novel; Eliza takes shape through other lives.</li>
+      <li><a href="https://www.shelf-awareness.com/theshelf/2026-06-22/review:_the_song_of_stork_and_dromedary.html">Elizabeth DeNoma</a>, <i>Shelf Awareness</i>, 2026 (EN): Eliza's work shapes everyone who comes after her.</li>
+      <li><a href="https://www.dutchnews.nl/2026/10/the-song-of-stork-and-dromedary-nobel-worthy/">Molly Quell</a>, <i>DutchNews</i>, 2026 (EN): a collage of documents orbiting the sisters.</li>
+    </ul>
+    <p class="m">None of these pieces maps the connections; that gap is why this page exists. Summaries are ours; any errors too.</p>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"families": [{"family": "Helen", "name": "Helen Drayden", "who": "the youngest Drayden sister, died 1840", "tier": "source", "note": "the name the family starts from", "units": ["frag02", "frag03", "frag04", "frag05", "frag06", "frag07", "frag08", "frag09", "frag10", "frag11", "ch01", "ch02", "ch04", "ch05", "ch06"]}, {"family": "Helen", "name": "Helen Gardiner", "who": "a woman in Emery Niles's life", "tier": "same name", "note": "", "units": ["ch10"]}, {"family": "Helen", "name": "Heleen (Leen; Heleentje)", "who": "Ties's wife", "tier": "variant", "note": "Dutch form of Helen", "units": ["ch11"]}, {"family": "Helen", "name": "Ellen Potter", "who": "the Deerings' maid", "tier": "variant", "note": "old form of Helen", "units": ["ch07"]}, {"family": "Helen", "name": "Lena", "who": "one of the twins; short for Selena", "tier": "variant", "note": "disputed: Lena is a short form of Helena, but here it shortens Selena", "units": ["ch07"]}, {"family": "Helen", "name": "Eileen Tuff", "who": "Dora's friend, whose father lost a leg", "tier": "variant", "note": "disputed: usually the Irish form of Helen, sometimes of Evelyn", "units": ["ch09"]}, {"family": "Helen", "name": "Selena", "who": "Lena's full name", "tier": "sound echo", "note": "a moon name (Selene); our reading only", "units": ["ch07"]}, {"family": "Helen", "name": "Kathleen Chambers", "who": "narrator of ch03", "tier": "sound echo", "note": "shares only the -leen ending with Heleen; our reading only", "units": ["ch03"]}, {"family": "Elizabeth", "name": "Elizabeth Drayden (Betty Stancliff)", "who": "the Drayden sisters' mother", "tier": "source", "note": "the name the family starts from", "units": ["frag02", "ch01"]}, {"family": "Elizabeth", "name": "Eliza May Drayden", "who": "her daughter", "tier": "variant", "note": "Eliza is a short form of Elizabeth", "units": ["frag02", "frag03", "ch01", "ch02"]}, {"family": "Elizabeth", "name": "Betty Harlow (Elizabeth Croft)", "who": "the gravedigger's daughter, Jonas's wife", "tier": "same name", "note": "same pet name and full name as the mother", "units": ["ch06"]}, {"family": "Elizabeth", "name": "Lizzy", "who": "a gravedigger's youngest daughter", "tier": "variant", "note": "minor character", "units": ["ch06"]}, {"family": "Elizabeth", "name": "Elsie Horn", "who": "the plumber's wife, at the laying-out", "tier": "variant", "note": "minor character; Elsie is a short form of Elizabeth", "units": ["ch01"]}, {"family": "Emery", "name": "Emery Bowman", "who": "narrator of ch04", "tier": "source", "note": "a family name that comes with a curse: the Emerys die young", "units": ["ch04", "ch06"]}, {"family": "Emery", "name": "Emery Niles", "who": "narrator of ch10", "tier": "same name", "note": "different man (D1)", "units": ["ch10"]}, {"family": "Emery", "name": "Emily (Emmy)", "who": "Emery Bowman's daughter, first named Emery", "tier": "sound echo", "note": "renamed out of fear after her father's death; Emily is also the Brontë name (frag05); our reading only", "units": ["ch04"]}], "rows": [{"id": "ch01", "words": 15862, "eliza_name": 95, "eliza_signs": 4, "name_per_10k": 59.89, "signs_per_10k": 2.52, "signs_detail": {"fly": 4, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 0, "haeger mass": 0}, "kind": "chapter", "label": "Susan Knowles-Chester", "start": 1788, "end": 1851, "num": "Chapter 1", "title": "Susan Knowles-Chester", "years": "1788–1851"}, {"id": "frag02", "words": 2231, "eliza_name": 11, "eliza_signs": 17, "name_per_10k": 49.31, "signs_per_10k": 76.2, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 14, "haeger mass": 3}, "kind": "fragment", "label": "Dwight, 'Remembering Millicent Drayden', Bradford Observer", "written": 1850, "about_start": 1840, "about_end": 1850, "num": "Fragment 2", "title": "A newspaper tribute to Millicent", "years": "1850"}, {"id": "ch02", "words": 19098, "eliza_name": 112, "eliza_signs": 43, "name_per_10k": 58.64, "signs_per_10k": 22.52, "signs_detail": {"fly": 3, "blackberry": 1, "beethoven sonata": 0, "watch": 0, "notebook": 20, "haeger mass": 19}, "kind": "chapter", "label": "Grace Jennings-Appleton", "start": 1814, "end": 1870, "num": "Chapter 2", "title": "Grace Jennings-Appleton", "years": "1814–1870"}, {"id": "frag03", "words": 3320, "eliza_name": 43, "eliza_signs": 1, "name_per_10k": 129.52, "signs_per_10k": 3.01, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 0, "haeger mass": 1}, "kind": "fragment", "label": "The Letters of Millicent Drayden, ed. Olivia Black", "written": 1986, "about_start": 1840, "about_end": 1845, "num": "Fragment 3", "title": "Millicent's letters to Julia", "years": "1986"}, {"id": "ch03", "words": 19039, "eliza_name": 54, "eliza_signs": 44, "name_per_10k": 28.36, "signs_per_10k": 23.11, "signs_detail": {"fly": 2, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 36, "haeger mass": 6}, "kind": "chapter", "label": "Kathleen Chambers", "start": 1851, "end": 1882, "num": "Chapter 3", "title": "Kathleen Chambers", "years": "1851–1882"}, {"id": "frag04", "words": 3058, "eliza_name": 17, "eliza_signs": 19, "name_per_10k": 55.59, "signs_per_10k": 62.13, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 3, "haeger mass": 16}, "kind": "fragment", "label": "Agnes Chambers, Notes", "written": 1871, "about_start": 1836, "about_end": 1847, "num": "Fragment 4", "title": "Agnes Chambers's notes", "years": "1871"}, {"id": "ch04", "words": 11875, "eliza_name": 33, "eliza_signs": 6, "name_per_10k": 27.79, "signs_per_10k": 5.05, "signs_detail": {"fly": 3, "blackberry": 2, "beethoven sonata": 0, "watch": 1, "notebook": 0, "haeger mass": 0}, "kind": "chapter", "label": "Emery Bowman", "start": 1858, "end": 1881, "num": "Chapter 4", "title": "Emery Bowman", "years": "1858–1881"}, {"id": "frag05", "words": 4020, "eliza_name": 50, "eliza_signs": 25, "name_per_10k": 124.38, "signs_per_10k": 62.19, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 10, "haeger mass": 15}, "kind": "fragment", "label": "Pettigrew, The Drayden Sisters", "written": 1877, "about_start": 1840, "about_end": 1847, "num": "Fragment 5", "title": "Pettigrew's book on the sisters", "years": "1877"}, {"id": "ch05", "words": 21468, "eliza_name": 37, "eliza_signs": 30, "name_per_10k": 17.23, "signs_per_10k": 13.97, "signs_detail": {"fly": 4, "blackberry": 1, "beethoven sonata": 2, "watch": 1, "notebook": 12, "haeger mass": 10}, "kind": "chapter", "label": "Clyde Middleton", "start": 1825, "end": 1894, "num": "Chapter 5", "title": "Clyde Middleton", "years": "1825–1894"}, {"id": "frag06", "words": 2481, "eliza_name": 18, "eliza_signs": 8, "name_per_10k": 72.55, "signs_per_10k": 32.25, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 4, "notebook": 2, "haeger mass": 2}, "kind": "fragment", "label": "Longstaff, Bring Me Rest, And Bring Me Bliss", "written": 1884, "about_start": 1845, "about_end": 1847, "num": "Fragment 6", "title": "Longstaff's life of Eliza", "years": "1884"}, {"id": "ch06", "words": 15417, "eliza_name": 58, "eliza_signs": 28, "name_per_10k": 37.62, "signs_per_10k": 18.16, "signs_detail": {"fly": 17, "blackberry": 5, "beethoven sonata": 0, "watch": 3, "notebook": 2, "haeger mass": 1}, "kind": "chapter", "label": "Jonas Croft", "start": 1839, "end": 1906, "num": "Chapter 6", "title": "Jonas Croft", "years": "1839–1906"}, {"id": "frag07", "words": 2968, "eliza_name": 43, "eliza_signs": 9, "name_per_10k": 144.88, "signs_per_10k": 30.32, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 1, "notebook": 6, "haeger mass": 2}, "kind": "fragment", "label": "Agnes Chambers, Notes", "written": 1871, "about_start": 1836, "about_end": 1847, "num": "Fragment 7", "title": "Agnes Chambers's notes", "years": "1871"}, {"id": "ch07", "words": 38183, "eliza_name": 45, "eliza_signs": 16, "name_per_10k": 11.79, "signs_per_10k": 4.19, "signs_detail": {"fly": 2, "blackberry": 12, "beethoven sonata": 0, "watch": 0, "notebook": 0, "haeger mass": 2}, "kind": "chapter", "label": "Phoebe Selena Goodman-Deering", "start": 1863, "end": 1912, "num": "Chapter 7", "title": "Phoebe Selena Goodman-Deering", "years": "1863–1912"}, {"id": "frag08", "words": 3889, "eliza_name": 63, "eliza_signs": 7, "name_per_10k": 162.0, "signs_per_10k": 18.0, "signs_detail": {"fly": 0, "blackberry": 2, "beethoven sonata": 1, "watch": 2, "notebook": 2, "haeger mass": 0}, "kind": "fragment", "label": "Hamilton-Smith, Drayden Society Transactions", "written": 1892, "about_start": 1840, "about_end": 1847, "num": "Fragment 8", "title": "A friend recalls Millicent's story", "years": "1892"}, {"id": "ch08", "words": 32426, "eliza_name": 0, "eliza_signs": 16, "name_per_10k": 0.0, "signs_per_10k": 4.93, "signs_detail": {"fly": 1, "blackberry": 3, "beethoven sonata": 12, "watch": 0, "notebook": 0, "haeger mass": 0}, "kind": "chapter", "label": "Amélie de Louvrière des Garrons", "start": 1895, "end": 1971, "num": "Chapter 8", "title": "Amélie de Louvrière des Garrons", "years": "1895–1971"}, {"id": "frag09", "words": 1685, "eliza_name": 15, "eliza_signs": 3, "name_per_10k": 89.02, "signs_per_10k": 17.8, "signs_detail": {"fly": 0, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 2, "haeger mass": 1}, "kind": "fragment", "label": "'Letters from Millicent Drayden Discovered', Daily Telegraph", "written": 1898, "about_start": 1840, "about_end": 1846, "num": "Fragment 9", "title": "News: the hidden letters are found", "years": "1898"}, {"id": "ch09", "words": 28073, "eliza_name": 0, "eliza_signs": 3, "name_per_10k": 0.0, "signs_per_10k": 1.07, "signs_detail": {"fly": 2, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 0, "haeger mass": 1}, "kind": "chapter", "label": "Dagmar Balthasar / Dora Barker", "start": 1934, "end": 1988, "num": "Chapter 9", "title": "Dagmar Balthasar / Dora Barker", "years": "1934–1988"}, {"id": "frag10", "words": 2631, "eliza_name": 35, "eliza_signs": 29, "name_per_10k": 133.03, "signs_per_10k": 110.22, "signs_detail": {"fly": 1, "blackberry": 0, "beethoven sonata": 1, "watch": 0, "notebook": 27, "haeger mass": 0}, "kind": "fragment", "label": "Agnes Chambers, Notes", "written": 1873, "about_start": 1845, "about_end": 1847, "num": "Fragment 10", "title": "Agnes Chambers's notes", "years": "1873"}, {"id": "ch10", "words": 22321, "eliza_name": 30, "eliza_signs": 74, "name_per_10k": 13.44, "signs_per_10k": 33.15, "signs_detail": {"fly": 1, "blackberry": 9, "beethoven sonata": 0, "watch": 0, "notebook": 63, "haeger mass": 1}, "kind": "chapter", "label": "Emery Niles", "start": 1947, "end": 2030, "num": "Chapter 10", "title": "Emery Niles", "years": "1947–2030"}, {"id": "frag11", "words": 1910, "eliza_name": 18, "eliza_signs": 13, "name_per_10k": 94.24, "signs_per_10k": 68.06, "signs_detail": {"fly": 2, "blackberry": 0, "beethoven sonata": 0, "watch": 0, "notebook": 11, "haeger mass": 0}, "kind": "fragment", "label": "Agnes Chambers, Notes", "written": 1870, "about_start": 1845, "about_end": 1847, "num": "Fragment 11", "title": "Agnes Chambers's notes", "years": "1870"}, {"id": "ch11", "words": 30925, "eliza_name": 0, "eliza_signs": 65, "name_per_10k": 0.0, "signs_per_10k": 21.02, "signs_detail": {"fly": 11, "blackberry": 3, "beethoven sonata": 4, "watch": 43, "notebook": 4, "haeger mass": 0}, "kind": "chapter", "label": "Ties Auwerda", "start": 1956, "end": 2007, "num": "Chapter 11", "title": "Ties Auwerda", "years": "1956–2007"}], "anniversaries": [{"unit": "ch01", "date": "12 December", "year": 1847, "sentences": [{"id": "ch01-00001", "how": "in the sentence"}, {"id": "ch01-00003", "how": "\"in the year of our Lord 1847\": year written out in words before the number"}, {"id": "ch01-00259", "how": "in the sentence"}], "safe": "ch01"}, {"unit": "ch04", "date": "12 December", "year": 1847, "sentences": [{"id": "ch04-00143", "how": "in the sentence"}], "safe": "ch04"}, {"unit": "ch05", "date": "12 December", "year": 1847, "sentences": [{"id": "ch05-00611", "how": "in the sentence"}], "safe": "ch05"}, {"unit": "ch11", "date": "12 December", "year": 2007, "sentences": [{"id": "ch11-01190", "how": "\"in the year of our Lord 2007\": year written out in words before the number"}], "safe": "ch11"}, {"unit": "frag06", "date": "12 December", "year": 1847, "sentences": [{"id": "frag06-00038", "how": "in the sentence"}], "safe": "frag06"}, {"unit": "frag08", "date": "12 December", "year": 1847, "sentences": [{"id": "frag08-00063", "how": "in the sentence"}], "safe": "frag08"}, {"unit": "ch10", "date": "16 October", "year": 2007, "sentences": [{"id": "ch10-00452", "how": "Tuesday 16 October fits 2001 or 2007; Jane says Emery (born 1947) lived without the book for sixty years (ch10-00698), so 2007"}, {"id": "ch10-00636", "how": "same event as ch10-00452"}, {"id": "ch10-00643", "how": "same event as ch10-00452"}], "safe": "ch10"}, {"unit": "ch11", "date": "16 October", "year": 2007, "sentences": [{"id": "ch11-01103", "how": "in the sentence"}], "safe": "ch11"}, {"unit": "frag10", "date": "16 October", "year": 1847, "sentences": [{"id": "frag10-00058", "how": "same sentence dates the 28th October 1847 letter; the night is a week and a half before it"}, {"id": "frag10-00059", "how": "in the sentence"}], "safe": "frag10"}], "parallels": [{"id": "P1", "a": "frag09", "b": "ch09", "kind": "sisters writing letters; double identities", "status": "confirmed", "verbatim": false, "note": "Dagmar/Ute write to each other under their old names after being renamed Dora/Ruth", "found_by": "reader", "found_note": "", "safe": "ch09"}, {"id": "P2", "a": "frag09", "b": "ch07", "kind": "sisters inventing or impersonating one man (Bellamy)", "status": "confirmed", "verbatim": false, "note": "Letters \"from\" Bellamy Hey continue after his death (18 Aug 1843); the ch07 twins invent a lover named Bellamy and blend into one girl", "found_by": "reader", "found_note": "", "safe": "frag09"}, {"id": "P3", "a": "frag09", "b": "ch03", "kind": "hidden documents surfacing later", "status": "confirmed", "verbatim": false, "note": "Letters under the fifth stair, found 1898; Eliza's notebook sent anonymously to Agnes Chambers, May 1868", "found_by": "reader", "found_note": "", "safe": "frag09"}, {"id": "P4", "a": "frag09", "b": "ch03", "kind": "loving one sister through the other", "status": "interpretation", "verbatim": false, "note": "Married to Millicent, but keeps Eliza's portrait until he dies (your reading, supported indirectly)", "found_by": "reader", "found_note": "", "safe": "frag09"}, {"id": "P5", "a": "ch07", "b": "ch10", "kind": "the same phone call across time (verbatim message)", "status": "confirmed", "verbatim": true, "note": "The same short message (can you hear me, take a message, it is ready and can be collected) is heard by Lena in 1912 and Emery Niles in 2010, and spoken by Ties in ch11, where it comes from. ch07 ends on an operator; Ruth and Dora are telephone operators in ch09. The ch10 caller's number differs from another by a 5 and a 7", "found_by": "reader", "found_note": "phrase finder: #8, only after it was tuned with this example", "safe": "ch11"}, {"id": "P5", "a": "ch07", "b": "ch11", "kind": "the same phone call across time (verbatim message)", "status": "confirmed", "verbatim": true, "note": "The same short message (can you hear me, take a message, it is ready and can be collected) is heard by Lena in 1912 and Emery Niles in 2010, and spoken by Ties in ch11, where it comes from. ch07 ends on an operator; Ruth and Dora are telephone operators in ch09. The ch10 caller's number differs from another by a 5 and a 7", "found_by": "reader", "found_note": "phrase finder: #8, only after it was tuned with this example", "safe": "ch11"}, {"id": "P6", "a": "ch01", "b": "ch08", "kind": "verbatim echo: the blue-green fly at a death", "status": "confirmed", "verbatim": true, "note": "The same fly sentence at Eliza's deathbed (ch01) and on Laure's shroud at her burial (ch08), a chapter where Eliza is never named", "found_by": "phrase finder", "found_note": "#10", "safe": "ch08"}, {"id": "P7", "a": "ch01", "b": "ch11", "kind": "verbatim echo: the 12 December frame", "status": "confirmed", "verbatim": true, "note": "\"the twelfth of December in the year of our Lord\" 1847 in the first sentences, 2007 in the very last (phrase finder #5)", "found_by": "phrase finder", "found_note": "#5", "safe": "ch11"}, {"id": "P8", "a": "frag03", "b": "frag06", "kind": "verbatim echo: the 5 burns on Eliza's body", "status": "confirmed", "verbatim": true, "note": "Death register entry (frag03) quoted again in ch10 about the doctor who signed it (phrase finder #3)", "found_by": "phrase finder", "found_note": "#3", "safe": "ch10"}, {"id": "P8", "a": "frag03", "b": "ch10", "kind": "verbatim echo: the 5 burns on Eliza's body", "status": "confirmed", "verbatim": true, "note": "Death register entry (frag03) quoted again in ch10 about the doctor who signed it (phrase finder #3)", "found_by": "phrase finder", "found_note": "#3", "safe": "ch10"}, {"id": "P9", "a": "frag02", "b": "ch07", "kind": "verbatim echo: gravestone formula", "status": "confirmed", "verbatim": true, "note": "Eliza's and Phoebe Goodman's gravestones, both \"in the Nth year of her age\" (phrase finder #36)", "found_by": "phrase finder", "found_note": "#34", "safe": "ch07"}, {"id": "P10", "a": "frag04", "b": "ch07", "kind": "verbatim echo: ring-a-ring-o'-roses", "status": "confirmed", "verbatim": true, "note": "Linked to Eliza's line about Death's cradle with brambles at her head (blackberry motif) (phrase finder #19)", "found_by": "phrase finder", "found_note": "#18", "safe": "ch07"}, {"id": "P11", "a": "ch03", "b": "ch10", "kind": "verbatim echo: \"in the pre-dawn hours of\" a death", "status": "confirmed", "verbatim": true, "note": "Kathleen's death (ch03, 1882) and Emery Niles's last dream (ch10, 2030) open with the same phrase. Its third use, in ch11, is ordinary and was dropped", "found_by": "phrase finder", "found_note": "#36", "safe": "ch11"}, {"id": "P12", "a": "frag09", "b": "ch05", "kind": "the piano teacher loved by his pupil (Bellamy figures)", "status": "confirmed", "verbatim": false, "note": "Clyde resembles Joel Norton, the hero of Eliza's Haeger Mass, said to be modelled on Bellamy Hey (phrase finder #8). In ch08 the pattern returns through Beethoven: Amélie learns he loved his 18-year-old pupil Julie Guicciardi and dedicated the Moonlight Sonata to her, and understands what is happening between Laure and her teacher Troussier", "found_by": "phrase finder", "found_note": "#7; the ch08 stop added by Claude, rereading ch08", "safe": "frag09"}, {"id": "P12", "a": "frag09", "b": "ch08", "kind": "the piano teacher loved by his pupil (Bellamy figures)", "status": "confirmed", "verbatim": false, "note": "Clyde resembles Joel Norton, the hero of Eliza's Haeger Mass, said to be modelled on Bellamy Hey (phrase finder #8). In ch08 the pattern returns through Beethoven: Amélie learns he loved his 18-year-old pupil Julie Guicciardi and dedicated the Moonlight Sonata to her, and understands what is happening between Laure and her teacher Troussier", "found_by": "phrase finder", "found_note": "#7; the ch08 stop added by Claude, rereading ch08", "safe": "frag09"}, {"id": "P13", "a": "frag10", "b": "ch10", "kind": "verbatim echo: 16 October, 1847 and 2007", "status": "confirmed", "verbatim": true, "note": "The night Eliza fell ill on the moors (1847); the day her notebook goes missing (ch10); the day Heleen dies (2007). 160 years apart, like the 12 December frame", "found_by": "reader", "found_note": "the reader asked about the date; Claude traced its three uses", "safe": "ch11"}, {"id": "P13", "a": "frag10", "b": "ch11", "kind": "verbatim echo: 16 October, 1847 and 2007", "status": "confirmed", "verbatim": true, "note": "The night Eliza fell ill on the moors (1847); the day her notebook goes missing (ch10); the day Heleen dies (2007). 160 years apart, like the 12 December frame", "found_by": "reader", "found_note": "the reader asked about the date; Claude traced its three uses", "safe": "ch11"}, {"id": "P14", "a": "frag06", "b": "frag08", "kind": "Helen's watch: lost, found, repaired", "status": "confirmed", "verbatim": false, "note": "Eliza loses the silver watch she inherited from her sister Helen on the moors, the night of 16 October 1847. A watch engraved HD turns up by her grave. In ch11 Ties repairs Heleen's watch (Heleen is the Dutch Helen); the phone message of P5 is about that watch. Heleen later loses it, searches for it, and dies on 16 October 2007", "found_by": "Claude, close reading", "found_note": "found while reading the fragments and endnotes", "safe": "ch11"}, {"id": "P14", "a": "frag06", "b": "ch06", "kind": "Helen's watch: lost, found, repaired", "status": "confirmed", "verbatim": false, "note": "Eliza loses the silver watch she inherited from her sister Helen on the moors, the night of 16 October 1847. A watch engraved HD turns up by her grave. In ch11 Ties repairs Heleen's watch (Heleen is the Dutch Helen); the phone message of P5 is about that watch. Heleen later loses it, searches for it, and dies on 16 October 2007", "found_by": "Claude, close reading", "found_note": "found while reading the fragments and endnotes", "safe": "ch11"}, {"id": "P14", "a": "frag06", "b": "ch11", "kind": "Helen's watch: lost, found, repaired", "status": "confirmed", "verbatim": false, "note": "Eliza loses the silver watch she inherited from her sister Helen on the moors, the night of 16 October 1847. A watch engraved HD turns up by her grave. In ch11 Ties repairs Heleen's watch (Heleen is the Dutch Helen); the phone message of P5 is about that watch. Heleen later loses it, searches for it, and dies on 16 October 2007", "found_by": "Claude, close reading", "found_note": "found while reading the fragments and endnotes", "safe": "ch11"}, {"id": "P15", "a": "frag11", "b": "ch11", "kind": "verbatim notation: the Y, C, H tables", "status": "confirmed", "verbatim": true, "note": "Agnes deciphers the tables at the end of Eliza's notebook: variables Y, C and H, row codes like III-101, H going negative, a formula sought and abandoned. She guesses that Y is time. Ties, in 2007, invents the same tables: C for clock time, Y for felt time ('Tyme'), H = (C−Y)/C, CDs coded by Roman numeral plus track number. His table answers what Agnes could only guess", "found_by": "reader", "found_note": "", "safe": "ch11"}, {"id": "P16", "a": "frag08", "b": "ch04", "kind": "verbatim: eating the \"large, sweet blackberries\"", "status": "confirmed", "verbatim": true, "note": "Almost every storyline eats blackberries, usually beside the dead. Eliza, Janet and Ties crawl to the kitchen for bread and blackberry jam at the end of their strength. Jonas and Betty eat 'Eliza May's large, sweet blackberries' beside her secret grave on Brow Brown Hill; Lena plants blackberries on Penny's grave; Amélie eats the blackberries growing out of Laure's grave, and her ashes go where brambles grow; Emery and Jane eat them on the hill where they will build, the day before the notebook vanishes there. The phrase 'large, sweet blackberries' recurs in ch04, ch06, ch07, ch08 and ch10. That Emery's hill is Eliza's hill is interpretation: the book never names it. Also noted, not stops: Mollie wants to offer Eliza blackberries (ch02-00293); Clyde brings berries to Gaby's grave (ch05-00771) and finds 'Bramble Row' (ch05-00759); Eliza can't decide whether to pick blackberries (frag08-00009); brambles in Gabriella's cleansing ritual (ch10-00252, ch10-00400). No blackberries in ch01, ch03, ch09; ch09 has strawberry jam instead (ch09-00399)", "found_by": "reader", "found_note": "phrase finder ranked the jam #358 of 1,876; widened by the reader", "safe": "ch11"}, {"id": "P16", "a": "frag08", "b": "ch06", "kind": "verbatim: eating the \"large, sweet blackberries\"", "status": "confirmed", "verbatim": true, "note": "Almost every storyline eats blackberries, usually beside the dead. Eliza, Janet and Ties crawl to the kitchen for bread and blackberry jam at the end of their strength. Jonas and Betty eat 'Eliza May's large, sweet blackberries' beside her secret grave on Brow Brown Hill; Lena plants blackberries on Penny's grave; Amélie eats the blackberries growing out of Laure's grave, and her ashes go where brambles grow; Emery and Jane eat them on the hill where they will build, the day before the notebook vanishes there. The phrase 'large, sweet blackberries' recurs in ch04, ch06, ch07, ch08 and ch10. That Emery's hill is Eliza's hill is interpretation: the book never names it. Also noted, not stops: Mollie wants to offer Eliza blackberries (ch02-00293); Clyde brings berries to Gaby's grave (ch05-00771) and finds 'Bramble Row' (ch05-00759); Eliza can't decide whether to pick blackberries (frag08-00009); brambles in Gabriella's cleansing ritual (ch10-00252, ch10-00400). No blackberries in ch01, ch03, ch09; ch09 has strawberry jam instead (ch09-00399)", "found_by": "reader", "found_note": "phrase finder ranked the jam #358 of 1,876; widened by the reader", "safe": "ch11"}, {"id": "P16", "a": "frag08", "b": "ch07", "kind": "verbatim: eating the \"large, sweet blackberries\"", "status": "confirmed", "verbatim": true, "note": "Almost every storyline eats blackberries, usually beside the dead. Eliza, Janet and Ties crawl to the kitchen for bread and blackberry jam at the end of their strength. Jonas and Betty eat 'Eliza May's large, sweet blackberries' beside her secret grave on Brow Brown Hill; Lena plants blackberries on Penny's grave; Amélie eats the blackberries growing out of Laure's grave, and her ashes go where brambles grow; Emery and Jane eat them on the hill where they will build, the day before the notebook vanishes there. The phrase 'large, sweet blackberries' recurs in ch04, ch06, ch07, ch08 and ch10. That Emery's hill is Eliza's hill is interpretation: the book never names it. Also noted, not stops: Mollie wants to offer Eliza blackberries (ch02-00293); Clyde brings berries to Gaby's grave (ch05-00771) and finds 'Bramble Row' (ch05-00759); Eliza can't decide whether to pick blackberries (frag08-00009); brambles in Gabriella's cleansing ritual (ch10-00252, ch10-00400). No blackberries in ch01, ch03, ch09; ch09 has strawberry jam instead (ch09-00399)", "found_by": "reader", "found_note": "phrase finder ranked the jam #358 of 1,876; widened by the reader", "safe": "ch11"}, {"id": "P16", "a": "frag08", "b": "ch08", "kind": "verbatim: eating the \"large, sweet blackberries\"", "status": "confirmed", "verbatim": true, "note": "Almost every storyline eats blackberries, usually beside the dead. Eliza, Janet and Ties crawl to the kitchen for bread and blackberry jam at the end of their strength. Jonas and Betty eat 'Eliza May's large, sweet blackberries' beside her secret grave on Brow Brown Hill; Lena plants blackberries on Penny's grave; Amélie eats the blackberries growing out of Laure's grave, and her ashes go where brambles grow; Emery and Jane eat them on the hill where they will build, the day before the notebook vanishes there. The phrase 'large, sweet blackberries' recurs in ch04, ch06, ch07, ch08 and ch10. That Emery's hill is Eliza's hill is interpretation: the book never names it. Also noted, not stops: Mollie wants to offer Eliza blackberries (ch02-00293); Clyde brings berries to Gaby's grave (ch05-00771) and finds 'Bramble Row' (ch05-00759); Eliza can't decide whether to pick blackberries (frag08-00009); brambles in Gabriella's cleansing ritual (ch10-00252, ch10-00400). No blackberries in ch01, ch03, ch09; ch09 has strawberry jam instead (ch09-00399)", "found_by": "reader", "found_note": "phrase finder ranked the jam #358 of 1,876; widened by the reader", "safe": "ch11"}, {"id": "P16", "a": "frag08", "b": "ch10", "kind": "verbatim: eating the \"large, sweet blackberries\"", "status": "confirmed", "verbatim": true, "note": "Almost every storyline eats blackberries, usually beside the dead. Eliza, Janet and Ties crawl to the kitchen for bread and blackberry jam at the end of their strength. Jonas and Betty eat 'Eliza May's large, sweet blackberries' beside her secret grave on Brow Brown Hill; Lena plants blackberries on Penny's grave; Amélie eats the blackberries growing out of Laure's grave, and her ashes go where brambles grow; Emery and Jane eat them on the hill where they will build, the day before the notebook vanishes there. The phrase 'large, sweet blackberries' recurs in ch04, ch06, ch07, ch08 and ch10. That Emery's hill is Eliza's hill is interpretation: the book never names it. Also noted, not stops: Mollie wants to offer Eliza blackberries (ch02-00293); Clyde brings berries to Gaby's grave (ch05-00771) and finds 'Bramble Row' (ch05-00759); Eliza can't decide whether to pick blackberries (frag08-00009); brambles in Gabriella's cleansing ritual (ch10-00252, ch10-00400). No blackberries in ch01, ch03, ch09; ch09 has strawberry jam instead (ch09-00399)", "found_by": "reader", "found_note": "phrase finder ranked the jam #358 of 1,876; widened by the reader", "safe": "ch11"}, {"id": "P16", "a": "frag08", "b": "ch11", "kind": "verbatim: eating the \"large, sweet blackberries\"", "status": "confirmed", "verbatim": true, "note": "Almost every storyline eats blackberries, usually beside the dead. Eliza, Janet and Ties crawl to the kitchen for bread and blackberry jam at the end of their strength. Jonas and Betty eat 'Eliza May's large, sweet blackberries' beside her secret grave on Brow Brown Hill; Lena plants blackberries on Penny's grave; Amélie eats the blackberries growing out of Laure's grave, and her ashes go where brambles grow; Emery and Jane eat them on the hill where they will build, the day before the notebook vanishes there. The phrase 'large, sweet blackberries' recurs in ch04, ch06, ch07, ch08 and ch10. That Emery's hill is Eliza's hill is interpretation: the book never names it. Also noted, not stops: Mollie wants to offer Eliza blackberries (ch02-00293); Clyde brings berries to Gaby's grave (ch05-00771) and finds 'Bramble Row' (ch05-00759); Eliza can't decide whether to pick blackberries (frag08-00009); brambles in Gabriella's cleansing ritual (ch10-00252, ch10-00400). No blackberries in ch01, ch03, ch09; ch09 has strawberry jam instead (ch09-00399)", "found_by": "reader", "found_note": "phrase finder ranked the jam #358 of 1,876; widened by the reader", "safe": "ch11"}, {"id": "P17", "a": "ch09", "b": "ch10", "kind": "the prosthetic leg", "status": "confirmed", "verbatim": false, "note": "Two narrators fascinated by an artificial leg: Dagmar kisses the stump of Eileen Tuff's father, a war veteran; Emery wonders whether Helen Gardiner looks for the lost leg when she dreams. Part of a wider damaged-leg motif (clubfoot, crutches, paralysis). That both women are Helen-names (Eileen, Helen) is interpretation", "found_by": "reader", "found_note": "", "safe": "ch10"}], "namesakes": [{"from": "Emery Bowman", "to": "Emery Niles", "a": "ch04", "b": "ch10", "kind": "namesake", "note": "Different men (D1)", "safe": "ch10"}, {"from": "Helen Drayden", "to": "Helen Gardiner", "a": "frag07", "b": "ch10", "kind": "namesake", "note": "Names repeating in ch10 as time dissolves", "safe": "ch10"}, {"from": "Percy (Eliza May's dog)", "to": "Percy (Clyde's dog)", "a": "frag07", "b": "ch05", "kind": "namesake", "note": "Dog name echoed (your easter egg)", "safe": "frag07"}, {"from": "Percy (Eliza May's dog)", "to": "Percy Niles", "a": "frag07", "b": "ch10", "kind": "namesake", "note": "Dog name given to a son", "safe": "ch10"}, {"from": "Phoebe Goodman-Deering", "to": "Phoebe Niles", "a": "ch07", "b": "ch10", "kind": "namesake", "note": "Born 3 July 1975", "safe": "ch10"}, {"from": "Susan Knowles-Chester", "to": "Susey (ch07)", "a": "ch01", "b": "ch07", "kind": "namesake", "note": "Same pet name reused", "safe": "ch07"}, {"from": "Gabriella Osbourne", "to": "Gabriella (ch10)", "a": "ch05", "b": "ch10", "kind": "namesake", "note": "Name reused in ch10", "safe": "ch10"}, {"from": "Betty Stancliff", "to": "Betty Harlow", "a": "ch01", "b": "ch06", "kind": "namesake", "note": "Eliza's mother's name returns in the gravedigger's daughter, Jonas's Betty", "safe": "ch06"}, {"from": "Janie Goodman", "to": "Jane Niles", "a": "ch07", "b": "ch10", "kind": "namesake", "note": "Janet becomes Jane and Janie in ch07; Emery Niles's wife is Jane, and he calls her Janey. In ch04, Jane is one of Emery Bowman's aunts", "safe": "ch10"}, {"from": "John Croft", "to": "John Croft", "a": "ch01", "b": "ch06", "kind": "same person", "note": "The gravedigger at Eliza's funeral is Jonas Croft's father", "safe": "ch06"}, {"from": "George Harlow", "to": "George Harlow", "a": "ch01", "b": "ch06", "kind": "same person", "note": "The second gravedigger, in both chapters", "safe": "ch06"}, {"from": "Emery Bowman", "to": "Emery Bowman", "a": "ch04", "b": "ch06", "kind": "same person", "note": "Emery Bowman dies in the church vault in Jonas's chapter", "safe": "ch06"}, {"from": "Sally Dunn", "to": "Sally Dunn", "a": "ch04", "b": "ch06", "kind": "same person", "note": "The weaver's daughter becomes Emery's wife", "safe": "ch06"}, {"from": "Howard Goodman", "to": "Howard Goodman", "a": "ch07", "b": "ch08", "kind": "same person", "note": "Lena's twin sons, aged 19, help Amélie search for Laure: twins again", "safe": "ch08"}], "stops": [{"id": "P5", "unit": "ch07", "sentence_id": "ch07-01290", "year": 1912, "what": "Lena, back working as a maid for Mrs Hyland, answers the house's new telephone. On the line is the voice of her twin Penny, dead for thirty years, asking her to take a message: something is ready, it has turned out well, it can be collected. Then an operator cuts in.", "quote": ""}, {"id": "P5", "unit": "ch10", "sentence_id": "ch10-00711", "year": 2010, "what": "Emery Niles, after another day searching the hill for Eliza's lost notebook, takes a call from an unknown London number. A young woman asks if he can hear her, asks him to take a message, and repeats the same words. When he calls back, the number is not in service.", "quote": ""}, {"id": "P5", "unit": "ch11", "sentence_id": "ch11-00245", "year": null, "what": "The source of the message. Ties, then a student, phones Heleen for the first time after their kiss. He has repaired her watch and, too nervous to say anything else, speaks exactly those words and hangs up.", "quote": "It’s ready, he continues, it’s turned out perfectly, you can come and pick it up."}, {"id": "P13", "unit": "frag10", "sentence_id": "frag10-00058", "year": 1847, "what": "Agnes Chambers works out from a letter and a weather report that Eliza spent the night of Saturday 16 October 1847 on the moors, in wind, hail and snow. She wrote her last poem that night, fell ill, and died on 12 December.", "quote": "Weather report in the Bradford Observer (see note 4,225): Saturday night 16th October 1847, 35° F, high wind with hail & snow."}, {"id": "P13", "unit": "ch10", "sentence_id": "ch10-00452", "year": 2007, "what": "Emery Niles has an appointment at Sotheby's about Eliza's notebook on Tuesday 16 October. That evening he and Jane drive out to their building plot, and the notebook goes missing.", "quote": ""}, {"id": "P13", "unit": "ch11", "sentence_id": "ch11-01103", "year": 2007, "what": "Heleen, Ties's wife, dies on the afternoon of 16 October 2007, trying to say his name.", "quote": ""}, {"id": "P1", "unit": "frag09", "sentence_id": "frag09-00004", "year": 1898, "what": "A newspaper reports that Millicent Drayden's secret correspondence has been found: about fifty letters from her and fifty from her piano teacher.", "quote": ""}, {"id": "P1", "unit": "ch09", "sentence_id": "ch09-00087", "year": 1942, "what": "Dagmar and Ute, renamed Dora and Ruth by their father, write each other letters under their old German names, in a German they spell their own way. In these letters they invent another life, a Germany where they are always being parted.", "quote": ""}, {"id": "P2", "unit": "ch07", "sentence_id": "ch07-00209", "year": null, "what": "As teenagers, the twins Lena and Penny invent a man who will marry them both and love them equally. They call him Bellamy, and in their games they merge into a single girl for him.", "quote": ""}, {"id": "P2", "unit": "frag09", "sentence_id": "frag09-00063", "year": 1898, "what": "The Bellamy letters run from 1840 to 1846, but Bellamy Hey died in August 1843. Someone went on writing his side of the affair for three years.", "quote": ""}, {"id": "P3", "unit": "ch03", "sentence_id": "ch03-00716", "year": 1868, "what": "Agnes Chambers receives a parcel by post from an anonymous sender: Eliza's notebook, with a photograph inside. Her daughter Kathleen is the one who takes it in. Grace Jennings is the likely sender.", "quote": ""}, {"id": "P3", "unit": "frag09", "sentence_id": "frag09-00003", "year": 1898, "what": "While the Drayden Society restores the parsonage to make it a museum, a packet of nearly a hundred letters tied with a ribbon is found hidden under the fifth step of the stairs.", "quote": ""}, {"id": "P4", "unit": "ch03", "sentence_id": "ch03-00720", "year": 1868, "what": "Daniel Jennings, Millicent's husband, kept a print of Eliza's portrait. The notebook reaches Agnes Chambers in the very month he dies, as if he had been its keeper.", "quote": ""}, {"id": "P4", "unit": "frag09", "sentence_id": "frag09-00061", "year": 1898, "what": "Why did the letters stop? Perhaps Jennings intercepted one, or perhaps Eliza, newly moved into the parsonage, threatened to tell him about Millicent's affair.", "quote": ""}, {"id": "P6", "unit": "ch01", "sentence_id": "ch01-00312", "year": 1847, "what": "At Eliza's deathbed on a snowy December night, a large blue-green fly circles the room and crosses her face.", "quote": ""}, {"id": "P6", "unit": "ch08", "sentence_id": "ch08-01181", "year": null, "what": "Amélie buries her sister Laure, drowned in the Marne. The same blue-green fly keeps landing on Laure's shroud, however often Amélie swats it away.", "quote": ""}, {"id": "P7", "unit": "ch01", "sentence_id": "ch01-00003", "year": 1847, "what": "The book opens at dawn on 12 December 1847, an ordinary winter's day that will become the turning point of Susan Knowles's life: the day Eliza May dies.", "quote": ""}, {"id": "P7", "unit": "ch11", "sentence_id": "ch11-01190", "year": 2007, "what": "The book's very last sentence: it is 12 December 2007, the clock says 17:15, and it is already getting dark.", "quote": ""}, {"id": "P8", "unit": "frag03", "sentence_id": "frag03-00107", "year": 1847, "what": "Eliza's entry in the register of deaths: 12 December 1847, aged 35, unmarried. Besides pneumonia, the doctor noted five clearly marked burns or abrasions on her torso.", "quote": ""}, {"id": "P8", "unit": "ch10", "sentence_id": "ch10-00807", "year": null, "what": "Emery Niles discovers that the curator who bought a photograph of Eliza and made it disappear is a distant relative of Dr Jeremiah Drake, the doctor who signed her death and noted the five burns.", "quote": ""}, {"id": "P9", "unit": "frag02", "sentence_id": "frag02-00035", "year": 1850, "what": "Eliza's gravestone: died 12 December 1847, \"in the 36th year of her age\", beloved sister of Millicent, followed by lines of verse that Millicent chose.", "quote": ""}, {"id": "P9", "unit": "ch07", "sentence_id": "ch07-01371", "year": 1912, "what": "Phoebe's gravestone, in the same old formula: wife of Joshua Goodman, died 1912 in the 50th year of her age. Josh leaves out her maiden name, erasing the twins' past.", "quote": ""}, {"id": "P10", "unit": "frag04", "sentence_id": "frag04-00140", "year": 1871, "what": "In her Notes, Agnes Chambers has a moment of déjà vu and sees life as a ring-a-ring-o'-roses that ends in a dizzy fall into Death's cradle.", "quote": ""}, {"id": "P10", "unit": "ch07", "sentence_id": "ch07-00296", "year": null, "what": "On stage, the twins perform as Eliza May, answering the audience's questions about her death and empty coffin. 'Eliza' speaks of lying in Death's cradle, with life's ring-a-ring-o'-roses at her feet and the brambles of Death at her head.", "quote": ""}, {"id": "P11", "unit": "ch03", "sentence_id": "ch03-00665", "year": 1882, "what": "Kathleen Chambers dies in the hours before dawn on 15 May 1882.", "quote": ""}, {"id": "P11", "unit": "ch10", "sentence_id": "ch10-00869", "year": 2030, "what": "In the hours before dawn on 22 July 2030, aged 83, Emery Niles dreams he goes downstairs on a bright morning, calling for Jane.", "quote": ""}, {"id": "P12", "unit": "frag09", "sentence_id": "frag09-00011", "year": 1898, "what": "Ever since Eliza's biography appeared, it has been assumed that she fell in love with her piano teacher Bellamy Hey and modelled Joel Norton, the hero of her novel Haeger Mass, on him.", "quote": ""}, {"id": "P12", "unit": "ch05", "sentence_id": "ch05-00629", "year": null, "what": "Clyde reads Haeger Mass in one night and finds that Joel Norton looks like him and shares his traits. There is even a proposal made while a woman plays the piano. Clyde, Gabriella's piano pupil, becomes a Bellamy figure.", "quote": ""}, {"id": "P14", "unit": "frag06", "sentence_id": "frag06-00035", "year": 1884, "what": "In Millicent's letters, quoted by Longstaff: Eliza spent a night on the moors looking for her watch, the silver one she inherited from her sister Helen, which had been their mother's. She is desperate to go back out and find it.", "quote": ""}, {"id": "P14", "unit": "ch06", "sentence_id": "ch06-00112", "year": 1847, "what": "Digging a grave next to Eliza's two days after her death, the gravediggers find a silver lady's watch on a chain in the grass, engraved HD. Nobody knows how it got there.", "quote": "Then he folded her arms crosswise over her chest, so the watch would tick in the former place of her heartbeat."}, {"id": "P14", "unit": "ch11", "sentence_id": "ch11-00218", "year": null, "what": "Heleen leaves her unreliable watch in Ties's room, and he repairs it with his master. This is the watch the phone message is about: it's ready, you can come and pick it up. Years later Heleen loses it, searches the house for it, and dies on 16 October 2007.", "quote": ""}, {"id": "P15", "unit": "frag11", "sentence_id": "frag11-00007", "year": 1874, "what": "Agnes Chambers spends days on the last pages of Eliza's notebook: four tables of figures with variables including Y, C and H, row labels like III-101, and H turning sharply negative at the end. She guesses Y is time in minutes, decides Eliza was hunting for a formula for H, and sees from the final dashes that she gave up. She even tries sitting in the factory chair herself, and lasts an hour.", "quote": ""}, {"id": "P15", "unit": "ch11", "sentence_id": "ch11-00839", "year": 2007, "what": "Sitting by Heleen's bed, Ties starts a table in his notebook: C for clock time, Y for his own felt time, which he calls Tyme, and H = (C − Y) / C. He codes his CDs with a Roman numeral and a track number, logs volume and light, watches H go negative to hard rock, and tries and fails to find a formula that will push H to 0.99. Without knowing it, he is filling in Eliza's tables.", "quote": "The maximum value of H is one, which is reached when C is infinitely large and Y is zero […] in the eternity of death."}, {"id": "P8", "unit": "frag06", "sentence_id": "frag06-00082", "year": 1884, "what": "In a footnote, Longstaff lists the theories the five burns have inspired in the 37 years since: eczema, cupping, self-punishment, birthmarks, or proof that Eliza faked her death and sailed to America.", "quote": ""}, {"id": "P16", "unit": "frag08", "sentence_id": "frag08-00112", "year": null, "what": "Hamilton-Smith retells what Millicent told her. In September before her death, Eliza locked herself in her room for seven days. On the seventh night Millicent found her in the dark kitchen, on the floor by the pantry in her chemise, gobbling bread with blackberry jam like a starving animal. Even lamplight hurt her eyes.", "quote": ""}, {"id": "P16", "unit": "ch11", "sentence_id": "ch11-00988", "year": 2007, "what": "After his experiment in darkness and cold, Ties gets down the stairs, too weak to stand, and ends up on the kitchen floor where Heleen fell. Squinting at the fridge light, he finds only blackberry jam, and wolfs it down on stale bread, sitting on the floor.", "quote": ""}, {"id": "P14", "unit": "frag08", "sentence_id": "frag08-00096", "year": 1892, "what": "Hamilton-Smith recalls that after Helen's death, Eliza carried Helen's watch everywhere, even putting it within reach on the windowsill while she washed.", "quote": ""}, {"id": "P17", "unit": "ch09", "sentence_id": "ch09-00153", "year": null, "what": "Ute dares Dagmar to ask her friend Eileen's father, who lost a leg to a German shell, to show her his artificial leg and let her touch the stump. He takes the leg off for her; ashamed of lying to him, she bends down and kisses the stump.", "quote": ""}, {"id": "P17", "unit": "ch10", "sentence_id": "ch10-00620", "year": null, "what": "At tea, Emery sees Helen Gardiner's trouser leg ride up over a shiny metal prosthesis. He can't stop thinking about it: does she take it off at night, does she look for the lost leg when she dreams? Later he recognises her across a park by the way she drags it.", "quote": ""}, {"id": "P12", "unit": "ch08", "sentence_id": "ch08-00512", "year": null, "what": "Night after night Amélie hears Monsieur Troussier play the Moonlight Sonata to Laure. Then, leafing through Laure's Beethoven biography, she reads that Beethoven loved his 18-year-old piano pupil, Countess Julie Guicciardi, and dedicated that sonata to her. She understands at once what is going on between her sister and the teacher.", "quote": ""}, {"id": "P16", "unit": "ch04", "sentence_id": "ch04-00174", "year": 1866, "what": "Eight-year-old Emery Bowman climbs Brow Brown Hill and feels Eliza May all around and inside him. From then on she is his playmate on the moors: she hides, calls to him through the wind, and shows him the best places, among them the large, sweet blackberries on top of Brow Brown Hill, the hill where ch06 says she lies.", "quote": ""}, {"id": "P16", "unit": "ch06", "sentence_id": "ch06-00513", "year": null, "what": "Jonas and Betty know where Eliza is really buried: on Brow Brown Hill, beside a boulder, under the bushes where large, sweet blackberries grow. When they climb up to dig her out, they first sit down beside her and eat bread with 'Eliza May's' blackberries.", "quote": ""}, {"id": "P16", "unit": "ch07", "sentence_id": "ch07-01034", "year": null, "what": "Lena plants large, dark blackberries on Penny's unmarked grave, and has nightmares of Penny trapped under the brambles. Years later the dying Janet crawls half the night to the kitchen and is found by the pantry cramming bread and blackberry jam into her mouth, the jam staining her nightdress like blood.", "quote": ""}, {"id": "P16", "unit": "ch08", "sentence_id": "ch08-01249", "year": null, "what": "Brambles are the first plants to grow on Laure's grave. Amélie eats their large, sweet, black fruit in the autumn sun, 'consuming' her sister and leaving a few for the birds. Fifty years later her own ashes are scattered on the Marne bank where brambles bear their dark berries.", "quote": "[S]he always carries Laure inside her, not as a memory, but as a tangible piece of herself, the way she has a heart."}, {"id": "P16", "unit": "ch10", "sentence_id": "ch10-00481", "year": 2007, "what": "On the hilltop Emery has secretly bought, he tears out the brambles to make room for Jane's kitchen, bleeding through his gloves. They celebrate with champagne, croissants and the large sweet blackberries Jane picks from the uprooted bushes. Two days later, on 16 October, Eliza's notebook goes missing on that same hilltop.", "quote": ""}], "quotes": [{"key": "OPENING", "unit": "ch10", "sentence_id": "ch10-00304", "text": "Even if she can’t understand the purpose, in the bigger picture there is one."}, {"key": "OPENING_DOUBT", "unit": "ch10", "sentence_id": "ch10-00305", "text": "But if that man doesn’t know about the stork, Percy says, then what good is it to him."}, {"key": "P5", "unit": "ch11", "sentence_id": "ch11-00245", "text": "It’s ready, he continues, it’s turned out perfectly, you can come and pick it up."}, {"key": "P14", "unit": "ch06", "sentence_id": "ch06-00117", "text": "Then he folded her arms crosswise over her chest, so the watch would tick in the former place of her heartbeat."}, {"key": "P13", "unit": "frag10", "sentence_id": "frag10-00059", "text": "Weather report in the Bradford Observer (see note 4,225): Saturday night 16th October 1847, 35° F, high wind with hail & snow."}, {"key": "NAMES", "unit": "ch04", "sentence_id": "ch04-00477", "text": "She is no longer Emery but Emily."}, {"key": "ENDING", "unit": "ch11", "sentence_id": "ch11-01190", "text": "It is now the twelfth of December in the year of our Lord 2007, the clock says 17:15, it’s already getting dark."}, {"key": "P16", "unit": "ch08", "sentence_id": "ch08-01251", "text": "[S]he always carries Laure inside her, not as a memory, but as a tangible piece of herself, the way she has a heart."}, {"key": "P15", "unit": "ch11", "sentence_id": "ch11-00843", "text": "The maximum value of H is one, which is reached when C is infinitely large and Y is zero […] in the eternity of death."}, {"key": "DROMEDARY", "unit": "ch08", "sentence_id": "ch08-00752", "text": "[I]f anyone then happens upon a real dromedary, the experts insist it’s not a dromedary at all, because look, they say, just read the description."}], "frame": [1847, 2007]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t);
+  for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+
+const show = { parallels: true, namesakes: true, presence: true, anniversaries: true };
+const ALL = ["presence", "parallels", "namesakes", "anniversaries"];
+// layout, left to right: labels | namesake arcs | timeline (time only) | presence grid | parallel lanes
+const SIGNS = [["fly", "fly"], ["blackberry", "blackberry"], ["beethoven sonata", "sonata"],
+               ["watch", "watch"], ["notebook", "notebook"], ["haeger mass", "Haeger Mass"]];
+const cellW = 40, gridW = cellW * (1 + SIGNS.length) + 8;
+const W = 1560, labelW = 370, nameGut = 70, parGut = 230, TOP = 78, rowH = 27;
+const x0 = labelW + nameGut, x1 = W - parGut, xT1 = x1 - gridW - 44, gx = x1 - gridW;
+const y0 = 1785, y1 = 2035;
+const X = y => x0 + (y - y0) / (y1 - y0) * (xT1 - x0);
+const rows = DATA ? DATA.rows : [], idx = Object.fromEntries(rows.map((r, i) => [r.id, i]));
+const Y = id => TOP + idx[id] * rowH + rowH / 2;
+const H = TOP + rows.length * rowH + 40;
+const rate = (n, r) => n / r.words * 1e4;
+// shade compares parts within one column: each column is scaled to its own highest rate
+const colMax = { name: Math.max(...rows.map(r => r.name_per_10k)) };
+SIGNS.forEach(([k]) => colMax[k] = Math.max(...rows.map(r => rate(r.signs_detail[k], r))));
+const tip = document.getElementById("tip");
+let pinned = null;            // rows the current step (or story) keeps lit; hover returns to these
+// "Where are you in the book?" (D50): index of the last part the reader has finished; null = the whole book
+let upto = null;
+const FRAME_UNIT = { 1847: "ch01", 2007: "ch11" };
+const seen = u => upto === null || idx[u] <= upto;
+const safeOK = item => upto === null || !item.safe || idx[item.safe] <= upto;
+const partial = () => upto !== null && upto < rows.length - 1;
+const GEOM = {};              // where each part of the map is drawn, for the guide's outline
+const ATTR = "Anjet Daanje, <i>The Song of Stork and Dromedary</i>, tr. David McKay";
+
+function tipOn(ev, html) { tip.innerHTML = html; tip.style.display = "block"; tipMove(ev); }
+function tipMove(ev) { const w = tip.offsetWidth, h = tip.offsetHeight;
+  let l = ev.clientX + 14, t = ev.clientY + 14;
+  if (l + w > innerWidth - 8) l = ev.clientX - w - 14; if (t + h > innerHeight - 8) t = ev.clientY - h - 14;
+  tip.style.left = l + "px"; tip.style.top = t + "px"; }
+function tipOff() { tip.style.display = "none"; }
+
+function rowTip(r) {
+  const s = r.signs_detail;
+  const head = r.kind === "chapter"
+    ? `<b>${r.num} · ${r.title}</b><br><span class="m">narrator's life ${r.start}–${r.end} · ${r.words.toLocaleString()} words · ${r.id}</span>`
+    : `<b>${r.num} · ${r.title}</b><br><span class="m">${r.label} · written ${r.written}, about ${r.about_start}–${r.about_end} · ${r.words.toLocaleString()} words · ${r.id}</span>`;
+  return `${head}<br>Eliza named: <b>${r.eliza_name}</b> (${r.name_per_10k} per 10k words)` +
+    `<br>Her signs: <b>${r.eliza_signs}</b> · ` + SIGNS.map(([k, t]) => `${t} ${s[k]}`).join(", ");
+}
+
+function highlight(ids) {
+  document.querySelectorAll("[data-rows]").forEach(n => {
+    const rs = n.dataset.rows.split(" ");
+    n.classList.toggle("dim", ids && !rs.some(r => ids.includes(r)));
+  });
+}
+
+function draw() {
+  const host = document.getElementById("chart"); host.innerHTML = "";
+  // phones: short row names that stay on the left edge while the map slides sideways
+  const pin = document.createElement("div"); pin.className = "pin"; host.appendChild(pin);
+  rows.forEach(r => { const sp = document.createElement("span");
+    sp.textContent = r.num.replace("Chapter ", "Ch ").replace("Fragment ", "Fr "); sp.className = r.kind === "fragment" ? "f" : "";
+    sp.style.top = (Y(r.id) - 10) + "px"; sp.dataset.rows = r.id; pin.appendChild(sp); });
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Map of the book: 21 parts in reading order on a timeline from 1788 to 2030" }, host);
+
+  // time axis + grid
+  const ax = el("g", { class: "axis" }, svg);
+  for (let y = 1800; y <= 2030; y += 25) {
+    el("line", { x1: X(y), x2: X(y), y1: TOP - 6, y2: H - 34, stroke: css("--grid"), "stroke-width": 1 }, ax);
+    el("text", { x: X(y), y: TOP - 12, "text-anchor": "middle" }, ax).textContent = y;
+  }
+  // frame lines 1847 / 2007
+  for (const fy of DATA.frame) {
+    if (!seen(FRAME_UNIT[fy] || "ch01")) continue;
+    el("line", { x1: X(fy), x2: X(fy), y1: TOP - 6, y2: H - 34, stroke: css("--ink2"), "stroke-width": 1.5,
+      "stroke-dasharray": "2 3" }, svg);
+    el("text", { x: X(fy), y: H - 20, "text-anchor": "middle", class: "lbl", "font-weight": 600 }, svg)
+      .textContent = `12 Dec ${fy}`;
+  }
+
+  // presence grid headers
+  if (show.presence) {
+    [["name", "named"], ...SIGNS].forEach(([k, t], j) => {
+      const cx = gx + j * cellW + (j ? 8 : 0) + cellW / 2;
+      el("text", { x: cx, y: TOP - 8, class: "lbl", "font-size": 11, fill: css("--ink2"),
+        transform: `rotate(-40 ${cx} ${TOP - 8})` }, svg).textContent = t;
+    });
+    el("text", { x: gx, y: 14, class: "lbl", "font-size": 11, fill: css("--ink2") }, svg)
+      .textContent = "Eliza: named · her signs";
+    el("line", { x1: gx + cellW + 4, x2: gx + cellW + 4, y1: TOP - 4, y2: TOP + rows.length * rowH,
+      stroke: css("--rule"), "stroke-width": 1 }, svg);
+  }
+
+  const yA = TOP - 4, yB = TOP + rows.length * rowH + 2;
+  Object.assign(GEOM, { labels: [[2, yA, labelW - 2, yB - yA]], arcs: [[labelW, yA, x0 - labelW, yB - yA]],
+    timeline: [[x0 - 8, yA, xT1 - x0 + 16, yB - yA]], grid: [[gx - 4, yA - 62, gridW + 8, yB - yA + 62]],
+    frame: DATA.frame.map(f => [X(f) - 10, yA, 20, H - 14 - yA]), marks: [], lanes: [], lane: {} });
+
+  // rows
+  rows.forEach((r, i) => {
+    const y = Y(r.id), g = el("g", { "data-rows": r.id }, svg);
+    if (i % 2 === 0) el("rect", { x: 0, y: y - rowH / 2, width: x1, height: rowH, fill: css("--grid"), opacity: .35 }, g);
+    if (!seen(r.id)) {   // not read yet: only its place in the book, nothing about it
+      el("text", { x: 8, y: y + 4, class: "lbl" + (r.kind === "fragment" ? " frag" : ""), fill: css("--ink2"), opacity: .55 }, g)
+        .textContent = r.num + "  ·  not read yet";
+      return;
+    }
+    // row title: "Chapter 7 · Phoebe Selena Goodman-Deering" and the years on the right
+    const lab = el("text", { x: 8, y: y + 4, class: "lbl" + (r.kind === "fragment" ? " frag" : "") }, g);
+    const num = el("tspan", { fill: css("--ink2"), "font-size": 11 }, lab); num.textContent = r.num + "  ";
+    const ttl = el("tspan", {}, lab); ttl.textContent = r.title;
+    if (r.kind === "chapter") ttl.setAttribute("font-weight", 600);
+    el("text", { x: labelW - 6, y: y + 4, "text-anchor": "end", "font-size": 11, fill: css("--ink2") }, g)
+      .textContent = r.kind === "chapter" ? r.years : "written " + r.years;
+    if (r.kind === "chapter") {
+      const bx = X(r.start), bw = X(r.end) - X(r.start);
+      el("rect", { x: bx, y: y - 4, width: bw, height: 8, rx: 4, fill: css("--ink2"), opacity: .55 }, g);
+    } else {
+      el("line", { x1: X(r.about_end), x2: X(r.written), y1: y, y2: y, stroke: css("--ink2"),
+        "stroke-width": 1.2, "stroke-dasharray": "3 3" }, g);
+      el("line", { x1: X(r.about_start), x2: X(r.about_end), y1: y, y2: y, stroke: css("--ink2"), "stroke-width": 3,
+        "stroke-linecap": "round" }, g);
+      const dot = el("circle", { cx: X(r.written), cy: y, r: 5.5, fill: css("--ink"), stroke: css("--surface"),
+        "stroke-width": 2 }, g);
+    }
+    if (show.presence) {
+      const cells = [["name", r.eliza_name, r.name_per_10k, "--name"],
+                     ...SIGNS.map(([k]) => [k, r.signs_detail[k], rate(r.signs_detail[k], r), "--signs"])];
+      cells.forEach(([k, n, v, col], j) => {
+        const cx = gx + j * cellW + (j ? 8 : 0);
+        el("rect", { x: cx + 2, y: y - 10, width: cellW - 4, height: 20, rx: 4, fill: css(col),
+          opacity: n ? .12 + .6 * v / colMax[k] : 0 }, g);
+        if (!n) el("rect", { x: cx + 2, y: y - 10, width: cellW - 4, height: 20, rx: 4, fill: "none",
+          stroke: css("--grid"), "stroke-width": 1 }, g);
+        el("text", { x: cx + cellW / 2, y: y + 4, "text-anchor": "middle", "font-size": 11,
+          fill: n ? css("--ink") : css("--ink2"), "font-weight": k === "name" && !n ? 700 : 400 }, g)
+          .textContent = n || k === "name" ? n : "·";
+      });
+    }
+    const hit = el("rect", { x: 0, y: y - rowH / 2, width: x1, height: rowH, fill: "transparent" }, g);
+    hit.addEventListener("mouseenter", ev => { tipOn(ev, rowTip(r)); highlight([r.id]); });
+    hit.addEventListener("mousemove", tipMove);
+    hit.addEventListener("mouseleave", () => { tipOff(); highlight(pinned); });
+  });
+
+  // anniversaries
+  if (show.anniversaries) {
+    const byRow = {};
+    DATA.anniversaries.filter(a => seen(a.unit) && safeOK(a)).forEach(a => (byRow[a.unit] ??= []).push(a));
+    for (const [u, list] of Object.entries(byRow)) {
+      const r = rows[idx[u]], y = Y(u);
+      list.forEach((a, k) => {
+        let x = a.year ? X(a.year) : (r.kind === "chapter" ? X(r.end) + 10 + k * 11 : X(r.written) + 12 + k * 11);
+        if (a.year && list.some(b => b !== a && b.year === a.year)) x += a.date === "16 October" ? -6 : 6;
+        const g = el("g", { "data-rows": u, style: "cursor:default" }, svg);
+        const dec = a.date === "12 December";
+        GEOM.marks.push([x - 11, y - (dec ? 11 : 20), 22, dec ? 22 : 31]);
+        const shape = dec
+          ? el("path", { d: `M${x} ${y - 6} L${x + 5} ${y} L${x} ${y + 6} L${x - 5} ${y} Z` }, g)
+          : el("circle", { cx: x, cy: y, r: 4.5 }, g);
+        shape.setAttribute("fill", !a.year ? css("--surface") : dec ? css("--ink") : css("--oct"));
+        shape.setAttribute("stroke", css("--ink")); shape.setAttribute("stroke-width", 1.5);
+        if (!dec) el("text", { x, y: y - 8, "text-anchor": "middle", "font-size": 9.5, fill: css("--ink"),
+          "font-weight": 600 }, g).textContent = "16 Oct";
+        g.addEventListener("mouseenter", ev => tipOn(ev, `<b>${a.date}${a.year ? " " + a.year : ""}</b> · ${r.num}<br>` +
+          a.sentences.map(t => `<span class="m">${t.id}${t.how && t.how !== "in the sentence" ? " · year: " + t.how : ""}</span>`).join("<br>")));
+        g.addEventListener("mousemove", tipMove); g.addEventListener("mouseleave", tipOff);
+      });
+    }
+  }
+
+  // parallels: one vertical lane per parallel in the right gutter (like a metro line),
+  // with a stop on every row it connects; close-reading lanes first, then verbatim echoes
+  if (show.parallels) {
+    const groups = {};
+    DATA.parallels.forEach(p => {
+      const g = (groups[p.id] ??= { ...p, units: new Set() });
+      if (seen(p.a)) g.units.add(p.a); if (seen(p.b)) g.units.add(p.b);
+    });
+    for (const k in groups) if (groups[k].units.size < 2) delete groups[k];
+    if (Object.keys(groups).length) {
+    const lanes = Object.values(groups).sort((p, q) =>
+      (p.verbatim - q.verbatim) || (Math.min(...[...p.units].map(u => idx[u])) - Math.min(...[...q.units].map(u => idx[u]))));
+    const gap = (parGut - 40) / lanes.length;
+    // a faint guide from each row's end into the gutter
+    rows.forEach(r => el("line", { x1: x1, x2: x1 + 10 + gap * lanes.length, y1: Y(r.id), y2: Y(r.id),
+      stroke: css("--grid"), "stroke-width": 1, "data-rows": r.id }, svg));
+    lanes.forEach((p, k) => {
+      const lx = x1 + 18 + k * gap, us = [...p.units], ys = us.map(Y);
+      GEOM.lane[p.id] = [[lx - 9, TOP - 34, 18, Math.max(...ys) - TOP + 44]];
+      const g = el("g", { "data-rows": us.join(" ") }, svg);
+      el("line", { x1: lx, x2: lx, y1: Math.min(...ys), y2: Math.max(...ys), stroke: css("--par"),
+        "stroke-width": 2, "stroke-dasharray": p.verbatim ? "" : "4 3", "stroke-linecap": "round" }, g);
+      ys.forEach(y => el("circle", { cx: lx, cy: y, r: 4, fill: p.verbatim ? css("--par") : css("--surface"),
+        stroke: css("--par"), "stroke-width": 1.8 }, g));
+      const t = el("text", { x: lx, y: TOP - (k % 2 ? 22 : 11), class: "lbl", "font-size": 10.5, "text-anchor": "middle",
+        fill: css("--ink2") }, g);
+      t.textContent = p.id.replace("P", "");
+      const full = safeOK(p) && DATA.parallels.filter(q => q.id === p.id).every(q => seen(q.a) && seen(q.b));
+      const hasStory = full && DATA.stops.some(st => st.id === p.id);
+      if (hasStory) { t.setAttribute("font-weight", 700); t.setAttribute("fill", css("--ink")); }
+      const hit = el("rect", { x: lx - gap / 2, y: TOP - 32, width: gap, height: Math.max(...ys) - TOP + 42,
+        fill: "transparent" }, g);
+      hit.addEventListener("mouseenter", ev => { highlight(us);
+        if (!full) return tipOn(ev, `<b>${p.id}</b><br><span class="m">a link between ${us.sort((a, b) => idx[a] - idx[b]).map(nameOf).join(" and ")}</span>`);
+        tipOn(ev, `<b>${p.id} · ${p.kind}</b><br><span class="m">${us.sort((a, b) => idx[a] - idx[b]).join(" · ")} · ` +
+          `${p.verbatim ? "verbatim" : "close reading"} · ${p.status}</span><br>${p.note}` +
+          `<br><span class="m">Found by: <b>${p.found_by}</b>${p.found_note ? " (" + p.found_note + ")" : ""}</span>` +
+          (hasStory ? `<br><span class="m">Click to read what happens at each stop.</span>` : "")); });
+      if (hasStory) { hit.style.cursor = "pointer"; hit.addEventListener("click", () => showStory(p.id)); }
+      hit.addEventListener("mousemove", tipMove);
+      hit.addEventListener("mouseleave", () => { tipOff(); highlight(pinned); });
+    });
+    GEOM.lanes = [[x1 + 4, TOP - 50, gap * lanes.length + 24, Math.max(...rows.map(r => Y(r.id))) - TOP + 64]];
+    el("text", { x: x1 + 18 + gap * (lanes.length - 1) / 2, y: TOP - 36, class: "lbl", "font-size": 11,
+      "text-anchor": "middle", fill: css("--ink2") }, svg).textContent = "parallels";
+    }
+  }
+
+  // namesakes: arcs in the left gutter
+  if (show.namesakes) {
+    DATA.namesakes.filter(n => seen(n.a) && seen(n.b) && safeOK(n)).forEach(n => {
+      const ya = Y(n.a), yb = Y(n.b), span = Math.abs(ya - yb);
+      const reach = 10 + Math.min(nameGut - 14, span * 0.18), xs = x0 - 4;
+      const d = `M${xs} ${ya} C${xs - reach} ${ya} ${xs - reach} ${yb} ${xs} ${yb}`;
+      const g = el("g", { "data-rows": `${n.a} ${n.b}` }, svg);
+      const same = n.kind === "same person";
+      el("path", { d, fill: "none", stroke: css(same ? "--ink2" : "--names-link"), "stroke-width": 1.6, opacity: .9,
+        "stroke-dasharray": same ? "3 3" : "" }, g);
+      const hit = el("path", { d, fill: "none", stroke: "transparent", "stroke-width": 12 }, g);
+      hit.addEventListener("mouseenter", ev => { highlight([n.a, n.b]);
+        tipOn(ev, `<b>${n.from} → ${n.to}</b><br><span class="m">${n.a} → ${n.b} · ${n.kind}</span><br>${n.note}`); });
+      hit.addEventListener("mousemove", tipMove);
+      hit.addEventListener("mouseleave", () => { tipOff(); highlight(pinned); });
+    });
+  }
+
+  // the guide's outline sits on top of everything and is never dimmed
+  const spot = el("g", { id: "spot", "pointer-events": "none" }, svg);
+  (GEOM[currentSpot] || GEOM.lane?.[currentSpot] || []).forEach(([x, y, w, h]) =>
+    el("rect", { x, y, width: w, height: h, rx: 10, fill: "none", stroke: css("--hi"), "stroke-width": 2.5, "stroke-dasharray": "7 5" }, spot));
+  highlight(pinned);
+}
+
+function showStory(id, quiet) {
+  const p = DATA.parallels.find(q => q.id === id);
+  const stops = DATA.stops.filter(st => st.id === id).sort((a, b) => idx[a.unit] - idx[b.unit]);
+  const row = u => rows[idx[u]];
+  const html = stops.map(st => {
+    const r = row(st.unit);
+    const who = r.title;
+    const q = st.quote ? `<blockquote>“${st.quote}”<cite>${ATTR} · ${r.num}</cite></blockquote>` : "";
+    return `<div class="stop"><div class="where"><b>${r.num}</b>${st.year ? " · " + st.year : ""}<br>${who}</div>` +
+           `<div>${st.what}${q}</div></div>`;
+  }).join("");
+  document.getElementById("story").innerHTML =
+    `<h2>${id} · ${p.kind}</h2><p class="m">${p.note}</p><p class="m">Found by: <b>${p.found_by}</b>${p.found_note ? " (" + p.found_note + ")" : ""}</p>${html}` +
+    `<p class="m" style="margin-top:10px">Stops are listed in reading order; descriptions are ours, not the book's words.</p>`;
+  pinned = stops.map(st => st.unit); highlight(pinned);
+  if (!quiet) document.getElementById("story").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ---------------- the stork in footprints ----------------
+function drawStork() {
+  const svg = document.getElementById("stork"); if (!svg) return; svg.innerHTML = "";
+  const walk = ["M128 290 L141 222 L152 160", "M176 290 L170 222 L166 162",
+    "M152 160 C116 158 118 110 168 100 C222 90 276 104 310 136 C284 154 222 166 156 160",
+    "M174 102 C164 82 158 58 154 38 C151 24 136 16 122 24 L18 50 L120 40 C132 42 144 54 150 72",
+    "M310 136 L350 152", "M238 104 C252 122 270 130 296 134"];
+  const g = el("g", {}, svg), col = css("--print");
+  for (const d of walk) {
+    const p = el("path", { d, fill: "none" }, svg), len = p.getTotalLength(); p.remove();
+    for (let t = 0, k = 0; t < len; t += 8.5, k++) {
+      const a = p.getPointAtLength(t), b = p.getPointAtLength(Math.min(len, t + 1));
+      const ang = Math.atan2(b.y - a.y, b.x - a.x), side = k % 2 ? 3.2 : -3.2;
+      const x = a.x - Math.sin(ang) * side, y = a.y + Math.cos(ang) * side;
+      el("ellipse", { cx: x, cy: y, rx: 2.9, ry: 1.6, fill: col, opacity: .9,
+        transform: `rotate(${ang * 180 / Math.PI} ${x} ${y})` }, g);
+    }
+  }
+  // the mud and the havoc: marks that belong to no picture
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) el("ellipse", { cx: 20 + rnd() * 390, cy: 230 + rnd() * 66, rx: 2.4, ry: 1.3,
+    fill: col, opacity: .28, transform: `rotate(${rnd() * 180} ${20 + rnd() * 390} ${230 + rnd() * 66})` }, g);
+  el("path", { d: "M8 292 C120 280 300 282 412 290", fill: "none", stroke: col, opacity: .25, "stroke-width": 1 }, svg);
+}
+
+// ---------------- the guide ----------------
+let currentSpot = null, mode = "learn", at = { learn: 0, read: 0 };
+const Q = key => (DATA.quotes || []).find(q => q.key === key);
+const quote = key => { const q = Q(key); if (!q) return "";
+  return `<blockquote>“${q.text}”<cite>${ATTR} · ${rows[idx[q.unit]].num}</cite></blockquote>`; };
+const units = id => [...new Set(DATA.parallels.filter(p => p.id === id).flatMap(p => [p.a, p.b]))];
+const chapters = () => rows.filter(r => r.kind === "chapter").map(r => r.id);
+const fragments = () => rows.filter(r => r.kind === "fragment").map(r => r.id);
+const dated = d => [...new Set(DATA.anniversaries.filter(a => a.date === d && seen(a.unit) && safeOK(a)).map(a => a.unit))];
+const visibleNamesakes = () => DATA.namesakes.filter(n => seen(n.a) && seen(n.b) && safeOK(n));
+const fullParallel = id => { const g = DATA.parallels.filter(q => q.id === id);
+  return safeOK(g[0]) && g.every(q => seen(q.a) && seen(q.b)); };
+function exampleParallel() {
+  const withStory = [...new Set(DATA.stops.map(s => s.id))].filter(fullParallel);
+  const anyLane = [...new Set(DATA.parallels.map(p => p.id))].some(id =>
+    new Set(DATA.parallels.filter(p => p.id === id).flatMap(p => [p.a, p.b]).filter(seen)).size >= 2);
+  if (!anyLane) return `<p class="try">None yet where you are: a line appears once you have read two of the parts it joins.</p>`;
+  const ex = withStory.includes("P14") ? "P14" : withStory[0];
+  return `<p class="try"><b>Try it:</b> hover a line to light up its parts.` + (ex
+    ? ` Numbers in bold have a story: click one, for example <b>${ex.replace("P", "")}</b>, and read what happens at each stop below the map.</p>`
+    : ` A number turns bold, with a story to read, once you have read every part it joins.</p>`);
+}
+const storyBtn = id => `<button class="linkbtn" onclick="showStory('${id}')">Read every stop of ${id} ↓</button>`;
+const nameOf = u => rows[idx[u]].num;
+
+const LEARN = [
+  { t: "One row, one part of the book", layers: [], spot: "labels", rows: null, b: () => `
+    <p>Read the map from top to bottom: that is the order of the book. The eleven <b>chapters</b> (bold) are each told
+    around one life. The ten <b>fragments</b> (italic) are documents about the Drayden sisters, and each comes just
+    before the chapter with the same number.</p>
+    <p class="try"><b>Try it:</b> move the mouse over any row to see its details.</p>` },
+  { t: "Chapters are lifetimes", layers: [], spot: "timeline", rows: chapters, b: () => `
+    <p>Each grey bar runs from the narrator's birth to their death, the years printed in that chapter's heading.
+    Together they cover ${rows[0].start} to ${partial() ? Math.max(...rows.filter(r => r.kind === "chapter" && seen(r.id)).map(r => r.end)) + " so far" : 2030}. Eliza herself dies in 1847, at the first dashed line.</p>
+    <p class="try"><b>Look for:</b> how the lives overlap, so that each narrator could, in principle, have met the next.</p>` },
+  { t: "Fragments are documents", layers: [], spot: "timeline", rows: fragments, b: () => `
+    <p>A black dot is the year a document was written. The thick stretch is the years it looks back to, and the dashed
+    line joins the two.${seen("frag03") ? " Most look back a few decades; Millicent's letters (Fragment 3) were published in 1986, about 140 years later." : ""}</p>
+    <p class="try"><b>Look for:</b> every fragment points back to the same few years, the 1840s, when Eliza was alive.</p>` },
+  { t: "Eliza, named and unnamed", layers: ["presence"], spot: "grid", rows: null, b: () => {
+    const zero = rows.filter(r => r.kind === "chapter" && seen(r.id) && r.eliza_name === 0).map(r => r.num);
+    return `<p>The blue column counts how often Eliza is <b>named</b>. The six orange columns count her <b>signs</b>:
+    things that stand in for her when her name is absent (a fly, blackberries, a Beethoven sonata, a watch, a notebook,
+    the Haeger Mass). Each column is shaded on its own scale, darker meaning more per 10,000 words; a dot means none.</p>
+    <p class="try"><b>Try it:</b> ${zero.length ? "find " + zero.join(" and ") + ", where she is never named, and see which signs are there instead." : "compare the rows: where her name is rare, which signs are there instead."}</p>`; } },
+  { t: "Parallels: what comes back", layers: ["presence","parallels"], spot: "lanes", rows: null, b: () => `
+    <p>Each vertical line on the right is one <b>parallel</b>: something that happens again in another part of the book.
+    A dot marks every part it touches. A solid line with filled dots means the same words come back; a dashed line with
+    hollow dots means the same situation, found by reading.</p>
+    ${exampleParallel()}` },
+  { t: "Namesakes: who comes back", layers: ["presence","parallels","namesakes"], spot: "arcs", rows: () => [...new Set(visibleNamesakes().flatMap(n => [n.a, n.b]))], b: () => `
+    <p>The arcs on the left join two parts. A <b>pink</b> arc is a name that returns on someone else; a <b>grey dashed</b>
+    arc is the same person stepping into another narrator's life.</p>
+    <p class="try">${visibleNamesakes().length ? "<b>Try it:</b> hover an arc to see who it is." : "None yet where you are: arcs appear once you have read both parts."}</p>` },
+  { t: "Two dates", layers: ALL, spot: "marks", rows: () => [...dated("12 December"), ...dated("16 October")], b: () => `
+    <p>Black <b>diamonds</b> mark 12 December, the day Eliza dies.${dated("16 October").length ? " Amber dots mark <b>16 October</b>." : ""} Where the book
+    names the day but not the year, we worked the year out, and the tooltip says how.</p>
+    <p class="try"><b>Try it:</b> hover a mark to see the sentences behind it.</p>` },
+  { t: "Now you", layers: ALL, spot: null, rows: null, b: () => `
+    <p>Switch layers on and off with the checkboxes above the map, or open the table view under it for every number.
+    ${partial() ? "When you have finished the book, <b>The reading</b> follows the threads one at a time.</p>"
+      : `Then go on to <b>The reading</b>, which follows the threads one at a time.</p>
+    <p><button class="linkbtn" onclick="setMode('read')">Start the reading →</button></p>`}` },
+];
+
+const READ = [
+  { t: "The stork", layers: [], rows: ["ch10"], b: () => `
+    <p>In Chapter 10, Jane tells her children a story: a man woken in the night stumbles about in the dark around his pond,
+    and only at sunrise do his footprints make a picture, a stork, visible from above. Jane takes comfort in it:</p>
+    ${quote("OPENING")}<p>Her son is not so sure:</p>${quote("OPENING_DOUBT")}
+    <p>This page tries to stand where the sun stands: twenty-one parts of a book, each a set of footprints, seen at once.</p>` },
+  { t: "One day, 160 years apart", layers: ["anniversaries"], spot: "frame", rows: () => dated("12 December"), b: () => `
+    <p>The book opens on the morning of 12 December 1847, the day Eliza May Drayden dies. Its last sentence lands on the
+    same date in 2007. In between, the date returns in ${dated("12 December").length - 2} more parts (the diamonds).</p>
+    ${quote("ENDING")}` },
+  { t: "Helen's watch", layers: ["parallels","anniversaries"], spot: "P14", rows: () => units("P14"), b: () => `
+    <p>Eliza loses the silver watch she inherited from her dead sister Helen, and goes out onto the moors to look for it.
+    Two days after her death, gravediggers find a lady's watch in the grass beside her grave:</p>
+    ${quote("P14")}<p>A century and a half later, in Chapter 11, Ties repairs his girlfriend Heleen's watch. Which leads to a phone call.</p>
+    ${storyBtn("P14")}` },
+  { t: "The phone message", layers: ["parallels"], spot: "P5", rows: () => units("P5"), b: () => `
+    <p>In 1912, Lena answers a telephone and hears her twin sister, dead for thirty years, asking her to take a message.
+    In Chapter 10, Emery Niles receives the same message from a number that does not exist. Chapter 11 gives the source:
+    Ties, phoning Heleen about her repaired watch, too nervous to say anything else:</p>
+    ${quote("P5")}<p>The message travels backwards in time, to people who cannot understand it.</p>${storyBtn("P5")}` },
+  { t: "16 October", layers: ["parallels","anniversaries"], spot: "P13", rows: () => units("P13"), b: () => `
+    <p>Agnes Chambers works out that Eliza spent the night of 16 October 1847 on the moors, looking for the watch:</p>
+    ${quote("P13")}
+    <p>On 16 October 2007, Emery's notebook vanishes from his hilltop, and Heleen dies, trying to say Ties's name.
+    Three rows, one amber dot each.</p>${storyBtn("P13")}` },
+  { t: "The blackberries", layers: ["parallels","presence"], spot: "P16", rows: () => units("P16"), b: () => `
+    <p>Millicent finds Eliza on the kitchen floor, after seven days shut in her room, eating bread and blackberry jam like a
+    starving animal. Janet does the same in Chapter 7, and Ties in Chapter 11, on the floor where Heleen fell. Around them,
+    others eat the berries that grow where the dead lie: Jonas and Betty on Eliza's real grave, Amélie on her sister Laure's,
+    Emery and Jane on the hill where the notebook will vanish.</p>
+    ${quote("P16")}${storyBtn("P16")}` },
+  { t: "The tables", layers: ["parallels"], spot: "P15", rows: () => units("P15"), b: () => `
+    <p>Agnes Chambers spends days on the last pages of Eliza's notebook: tables of figures headed Y, C and H. She guesses
+    that Y is time. In 2007, at Heleen's bedside, Ties starts the same table in his own notebook, without ever having seen hers:</p>
+    ${quote("P15")}${storyBtn("P15")}` },
+  { t: "Names", layers: ["namesakes"], spot: "labels", rows: () => [...new Set((DATA.families || []).flatMap(f => f.units))], b: () => `
+    <p>Names come back on other people. Helen, the sister who died first, returns most often; Elizabeth, the sisters'
+    mother, lives on as Eliza and as Betty. We sort the returns into three kinds: the <b>same name</b>, a <b>form</b> of the
+    name, and a <b>sound echo</b>, which is only our reading.</p>${familyTable()}
+    <p>A name can also be refused. In Chapter 4 the Emerys die young, so after Emery Bowman's death his widow renames
+    their little daughter, who was named after him:</p>
+    ${quote("NAMES")}<p class="try">Emily is also the name of the Brontë sister whose poems the novel lends to Eliza:
+    our reading, not the book's claim.</p>` },
+  { t: "The dromedary", layers: ["presence"], rows: () => ["ch08", ...fragments()], b: () => `
+    <p>Chapter 8 is the one part where Eliza is never named, and where the book's other animal appears. Laure
+    explains how to prove a dromedary exists: not by finding one, but by describing something else. And then:</p>
+    ${quote("DROMEDARY")}
+    <p>The biographers in the fragments do this to Eliza. So does this map: counting flies and watches is also a way of
+    describing something else.</p>` },
+  { t: "What a reader found", layers: ["parallels"], rows: () => byFinder("reader").flatMap(units), b: () => {
+    const all = [...new Set(DATA.parallels.map(p => p.id))], R = byFinder("reader"), P = byFinder("phrase finder"), C = byFinder("Claude, close reading");
+    return `<p>Of the ${all.length} parallels on this map, <b>${R.length} were found by a reader</b> (lit up now),
+    ${P.length} by a computer search for repeated phrases, and ${C.length} by Claude reading closely. The search is good at
+    exact repeats: dates, a fly, a gravestone formula. It ranked the blackberry jam 358th of 1,876 candidates, and found the
+    phone message only after being shown it. The tables, the leg, the sisters' double lives and the stork are not
+    repeated phrases at all.</p>
+    <p>The computer counted; a reader knew where to look. The whole map is below: wander.</p>
+    <p><button class="linkbtn" onclick="setMode('free')">Explore freely →</button></p>`; } },
+];
+
+function familyTable() {
+  const F = DATA.families || [], tiers = ["same name", "variant", "sound echo"];
+  const label = { "same name": "same name", variant: "a form of it", "sound echo": "sound echo" };
+  const fams = [...new Set(F.map(f => f.family))];
+  const cell = (fam, t) => F.filter(f => f.family === fam && f.tier === t)
+    .map(f => `<span title="${f.who}${f.note ? " · " + f.note : ""}">${f.name} <span class="m">${f.units.map(nameOf).map(s => s.replace("Chapter ", "ch ").replace("Fragment ", "fr ")).join(", ")}</span></span>`).join("<br>") || "<span class='m'>·</span>";
+  return `<table class="fam"><tr><th>From</th>${tiers.map(t => `<th>${label[t]}</th>`).join("")}</tr>` +
+    fams.map(fam => `<tr><td><b>${F.find(f => f.family === fam && f.tier === "source").name}</b></td>${tiers.map(t => `<td>${cell(fam, t)}</td>`).join("")}</tr>`).join("") +
+    `</table><p class="m" style="font-size:12px">Disputed forms, hover for why: Lena (here short for Selena) and Eileen (Helen or Evelyn).</p>`;
+}
+
+function applyLayers(list) { for (const k of ALL) show[k] = list.includes(k); controls(); }
+const byFinder = f => [...new Set(DATA.parallels.filter(p => p.found_by === f).map(p => p.id))];
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.mode === m));
+  render();
+}
+function go(i) { const list = mode === "learn" ? LEARN : READ; at[mode] = Math.max(0, Math.min(list.length - 1, i)); render(); }
+function render() {
+  const box = document.getElementById("step");
+  if (mode === "free") {
+    currentSpot = null; pinned = null; applyLayers(ALL);
+    box.innerHTML = `<div class="body"><p>Everything you have read is on the map. Hover anything for details, click a bold
+      parallel number to read its stops, and use the checkboxes to strip the map down.</p></div>`;
+    draw(); return;
+  }
+  if (mode === "read" && partial()) {
+    currentSpot = null; pinned = null; applyLayers(ALL);
+    box.innerHTML = `<div class="count">The reading</div><h2>For when you have finished</h2><div class="body">
+      <p>The reading follows each thread to its end, so it gives the whole book away. It opens when the slider above
+      is at <b>the whole book</b>.</p>
+      <p><button class="linkbtn" onclick="finishBook()">I have finished: show the whole book</button></p></div>`;
+    document.getElementById("story").innerHTML = "";
+    draw(); return;
+  }
+  const list = mode === "learn" ? LEARN : READ, s = list[at[mode]], n = at[mode];
+  currentSpot = s.spot || null; applyLayers(s.layers);
+  pinned = typeof s.rows === "function" ? s.rows() : s.rows;
+  box.innerHTML = `<div class="count">${mode === "learn" ? "How to read the map" : "The reading"} · ${n + 1} of ${list.length}</div>
+    <h2>${s.t}</h2><div class="body">${s.b()}</div>
+    <div class="nav"><button id="prev" ${n ? "" : "disabled"}>← Back</button>
+      <button id="next" ${n < list.length - 1 ? "" : "disabled"}>Next →</button>
+      <span class="dots">${list.map((_, k) => `<i class="${k === n ? "on" : ""}" data-k="${k}" title="${list[k].t}"></i>`).join("")}</span>
+      <span class="keys">← → keys work too</span></div>`;
+  box.querySelector("#prev").onclick = () => go(n - 1);
+  box.querySelector("#next").onclick = () => go(n + 1);
+  box.querySelectorAll(".dots i").forEach(d => d.onclick = () => go(+d.dataset.k));
+  document.getElementById("story").innerHTML = `<p class="m">Click a bold parallel number on the right to read what happens at each stop.</p>`;
+  draw();
+  // on a phone, slide the map to the part this step is about
+  const ch = document.getElementById("chart"), r0 = (GEOM[currentSpot] || GEOM.lane?.[currentSpot] || [])[0];
+  if (ch.scrollWidth > ch.clientWidth) ch.scrollTo({ left: r0 ? Math.max(0, r0[0] - 16) : 0, behavior: "smooth" });
+}
+function initWhere() {
+  const inp = document.getElementById("upto"), last = rows.length - 1;
+  inp.max = last;
+  let v = 0; try { const s = localStorage.getItem("fragment12-upto-v2"); if (s !== null && +s >= 0 && +s <= last) v = +s; } catch (e) {}
+  inp.value = v;
+  const set = () => { upto = +inp.value; inp.style.setProperty("--pct", (upto / last * 100) + "%");
+    try { localStorage.setItem("fragment12-upto-v2", upto); } catch (e) {}
+    const r = rows[upto];
+    document.getElementById("upto-out").innerHTML = upto === last ? "<b>The whole book.</b> Everything is shown."
+      : `I have finished <b>${r.num}</b>: ${r.title}. <span class="m">${upto + 1} of ${rows.length} parts</span>`;
+    document.body.classList.toggle("partial", partial());
+    controls(); tables(); render(); };
+  inp.oninput = set; set();
+}
+function finishBook() { const inp = document.getElementById("upto"); inp.value = inp.max; inp.dispatchEvent(new Event("input")); }
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll(".start button").forEach(b => b.onclick = () => {
+  if (b.dataset.go === "where") { document.getElementById("where").scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("upto").focus({ preventScroll: true }); return; }
+  setMode(b.dataset.go); document.getElementById("guide").scrollIntoView({ behavior: "smooth", block: "start" }); });
+addEventListener("keydown", e => {
+  if (mode === "free" || e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowRight") go(at[mode] + 1);
+  if (e.key === "ArrowLeft") go(at[mode] - 1);
+});
+
+function controls() {
+  const c = document.getElementById("controls"); c.innerHTML = "";
+  [["presence", "Eliza's presence"], ["parallels", "Parallels"], ["namesakes", "Namesakes"],
+   ["anniversaries", "12 December / 16 October"]].forEach(([k, t]) => {
+    const l = document.createElement("label"), i = document.createElement("input");
+    i.type = "checkbox"; i.checked = show[k]; i.onchange = () => { show[k] = i.checked; draw(); };
+    l.append(i, t); c.append(l);
+  });
+  document.getElementById("legend").innerHTML = `
+    <span><svg width="20" height="14"><rect width="20" height="14" rx="3" fill="${css("--name")}" opacity=".5"/></svg>times Eliza is named</span>
+    <span><svg width="20" height="14"><rect width="20" height="14" rx="3" fill="${css("--signs")}" opacity=".5"/></svg>times each sign appears (darker = more per 10,000 words, compared down each column)</span>
+    <span><svg width="26" height="10"><rect y="1" width="26" height="8" rx="4" fill="${css("--ink2")}" opacity=".55"/></svg>narrator's lifetime</span>
+    <span><svg width="40" height="12"><line x1="2" y1="6" x2="30" y2="6" stroke="${css("--ink2")}" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="33" cy="6" r="5" fill="${css("--ink")}"/></svg>document, written then, looking back</span>
+    <span><svg width="14" height="22"><line x1="7" y1="3" x2="7" y2="19" stroke="${css("--par")}" stroke-width="2"/><circle cx="7" cy="4" r="3.5" fill="${css("--par")}"/><circle cx="7" cy="18" r="3.5" fill="${css("--par")}"/></svg>parallel, verbatim</span>
+    <span><svg width="14" height="22"><line x1="7" y1="3" x2="7" y2="19" stroke="${css("--par")}" stroke-width="2" stroke-dasharray="4 3"/><circle cx="7" cy="4" r="3.5" fill="${css("--surface")}" stroke="${css("--par")}" stroke-width="1.8"/><circle cx="7" cy="18" r="3.5" fill="${css("--surface")}" stroke="${css("--par")}" stroke-width="1.8"/></svg>parallel, close reading</span>
+    <span><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="${css("--names-link")}" stroke-width="1.6"/></svg>namesake</span>
+    <span><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="${css("--ink2")}" stroke-width="1.6" stroke-dasharray="3 3"/></svg>same person, another part</span>
+    <span><svg width="12" height="12"><path d="M6 0 L11 6 L6 12 L1 6 Z" fill="${css("--ink")}"/></svg>12 December</span>
+    <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="${css("--oct")}" stroke="${css("--ink")}" stroke-width="1.5"/></svg>16 October${partial() ? "" : " (frag10 1847, ch10 and ch11 2007)"}</span>`;
+}
+
+function tables() {
+  const t = document.getElementById("tables");
+  const ok = p => seen(p.a) && seen(p.b) && safeOK(p) && DATA.parallels.filter(q => q.id === p.id).every(q => seen(q.a) && seen(q.b));
+  const par = DATA.parallels.filter(ok).map(p => `<tr><td>${p.id}</td><td>${p.a} ↔ ${p.b}</td><td>${p.kind}</td><td>${p.status}</td><td>${p.found_by}</td></tr>`).join("");
+  const nam = DATA.namesakes.filter(n => seen(n.a) && seen(n.b) && safeOK(n)).map(n => `<tr><td>${n.from} → ${n.to}</td><td>${n.a} → ${n.b}</td><td>${n.kind}</td></tr>`).join("");
+  const fb = [...new Map(DATA.parallels.map(p => [p.id, p])).values()];
+  const rw = rows.filter(r => seen(r.id)).map(r => `<tr><td>${r.num}</td><td>${r.title}</td><td>${r.kind === "chapter" ? r.start + "–" + r.end : "written " + r.written}</td><td>${r.eliza_name}</td>${SIGNS.map(([k]) => `<td>${r.signs_detail[k]}</td>`).join("")}<td>${r.eliza_signs}</td></tr>`).join("");
+  t.innerHTML = `<table><tr><th>Unit</th><th>Narrator / document</th><th>Years</th><th>Eliza named</th>${SIGNS.map(([, t]) => `<th>${t}</th>`).join("")}<th>All signs</th></tr>${rw}</table>
+    <table><tr><th>Parallel</th><th>Between</th><th>Kind</th><th>Status</th><th>Found by</th></tr>${par}</table>
+    <table><tr><th>Namesake</th><th>Where</th><th>Kind</th></tr>${nam}</table>`;
+}
+
+if (!DATA) {
+  document.getElementById("chart").innerHTML = '<p class="m" style="padding:24px 0">This is the template, with no data in it. ' +
+    'Open <b>figures/book_map.html</b> instead, or rebuild it with <code>scripts/09_book_map.py</code>.</p>';
+} else { mode = "learn"; document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.mode === "learn")); initWhere(); }
+drawStork();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawStork(); if (DATA) { draw(); controls(); } });
+</script>
+</body>
+</html>

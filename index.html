@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio</title>
+<meta name="description" content="Data and literature: reading books through their patterns.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1c1620; --ink2: #6b6470; --band: #2a1a2c; --band-ink: #f4eef2; --band-ink2: #c9b9c7; --rule: #e4dde3;
+          --serif: "Newsreader", Georgia, serif; --sans: "Inter", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 17px/1.55 var(--serif); }
+  header { background: var(--band); color: var(--band-ink); }
+  header div, main, footer { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header div { padding-top: 64px; padding-bottom: 48px; }
+  h1 { font: 600 clamp(38px, 6vw, 60px)/1.05 var(--serif); margin: 0 0 12px; letter-spacing: -.01em; }
+  header p { font: italic 20px/1.45 var(--serif); color: var(--band-ink2); margin: 0; max-width: 620px; }
+  main { padding-top: 40px; padding-bottom: 40px; }
+  h2 { font: 600 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin: 0 0 16px; }
+  .card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center;
+          border: 1px solid var(--rule); border-top: 4px solid var(--band); border-radius: 8px; padding: 22px; text-decoration: none; color: inherit; }
+  .card:hover { border-color: #cbb6c6; box-shadow: 0 4px 18px rgba(42,26,44,.08); }
+  .card img { width: 100%; height: auto; border-radius: 4px; display: block; }
+  .card h3 { font: 600 30px/1.1 var(--serif); margin: 0 0 6px; }
+  .card .deck { font-style: italic; color: var(--ink2); margin: 0 0 12px; }
+  .card p { margin: 0 0 12px; }
+  .tags { font: 13px/1.4 var(--sans); color: var(--ink2); }
+  .go { font: 600 14px/1 var(--sans); color: var(--band); }
+  footer { color: var(--ink2); font: 13px/1.5 var(--sans); padding-bottom: 40px; border-top: 1px solid var(--rule); padding-top: 16px; }
+  @media (max-width: 720px) { .card { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Portfolio</h1>
+  <p>Data and literature: reading books through their patterns.</p>
+</div></header>
+<main>
+  <h2>Projects</h2>
+  <a class="card" href="fragment12/">
+    <img src="fragment12/thumb.jpg" alt="Map of a novel: 21 parts in reading order, with lifetimes, recurring dates and links between parts" width="1200" height="534">
+    <div>
+      <h3>Fragment 12</h3>
+      <p class="deck">A reader's map of Anjet Daanje's <i>The Song of Stork and Dromedary</i></p>
+      <p>An interactive map of a novel that never gives its central character a chapter of her own: names, signs,
+        echoes and dates traced across eleven chapters and ten fragments. A slider hides everything you haven't read yet.</p>
+      <p class="tags">Python · spaCy · pandas · SVG · close reading</p>
+      <p class="go">Open the map →</p>
+    </div>
+  </a>
+</main>
+<footer>Quotations from the novel are short and credited to Anjet Daanje, tr. David McKay. No book text is stored here.</footer>
+</body>
+</html>
